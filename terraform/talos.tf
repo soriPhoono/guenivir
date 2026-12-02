@@ -1,0 +1,109 @@
+locals {
+  cluster_endpoint = "https://${var.control_plane.ip}:6443"
+  worker_ips       = [for worker in var.workers : worker.ip]
+  installer_image  = data.talos_image_factory_urls.this.urls.installer
+}
+
+resource "talos_machine_secrets" "this" {
+  talos_version = var.talos_config_contract
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+data "talos_machine_configuration" "node" {
+  for_each = local.nodes
+
+  cluster_name       = var.cluster_name
+  cluster_endpoint   = local.cluster_endpoint
+  machine_type       = each.value.role
+  machine_secrets    = talos_machine_secrets.this.machine_secrets
+  talos_version      = var.talos_config_contract
+  kubernetes_version = var.kubernetes_version
+
+  config_patches = [
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "UnattendedInstallConfig"
+      installer = {
+        image = local.installer_image
+      }
+      provisioning = {
+        diskSelector = {
+          match = "disk.dev_path == \"/dev/sda\""
+        }
+      }
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "HostnameConfig"
+      auto       = "off"
+      hostname   = each.key
+    }),
+  ]
+}
+
+# Used to drain a node before a Talos upgrade reboots it.
+ephemeral "talos_cluster_kubeconfig" "drain" {
+  cluster_name    = var.cluster_name
+  endpoint        = local.cluster_endpoint
+  machine_secrets = talos_machine_secrets.this.machine_secrets
+}
+
+resource "talos_machine" "control_plane" {
+  depends_on = [proxmox_virtual_environment_vm.node]
+
+  node                  = var.control_plane.ip
+  client_configuration  = talos_machine_secrets.this.client_configuration
+  machine_configuration = data.talos_machine_configuration.node["${var.cluster_name}-cp"].machine_configuration
+  image                 = local.installer_image
+  kubeconfig_wo         = ephemeral.talos_cluster_kubeconfig.drain.kubeconfig_raw
+
+  ignore_kubernetes_upgrade_drift = true
+}
+
+resource "talos_cluster" "this" {
+  depends_on = [talos_machine.control_plane]
+
+  node                 = var.control_plane.ip
+  client_configuration = talos_machine_secrets.this.client_configuration
+  kubernetes_version   = var.kubernetes_version
+}
+
+# Workers follow the control plane, so a Talos upgrade reaches it first.
+resource "talos_machine" "worker" {
+  for_each   = var.workers
+  depends_on = [proxmox_virtual_environment_vm.node, talos_cluster.this]
+
+  node                  = each.value.ip
+  client_configuration  = talos_machine_secrets.this.client_configuration
+  machine_configuration = data.talos_machine_configuration.node["${var.cluster_name}-${each.key}"].machine_configuration
+  image                 = local.installer_image
+  kubeconfig_wo         = ephemeral.talos_cluster_kubeconfig.drain.kubeconfig_raw
+
+  ignore_kubernetes_upgrade_drift = true
+}
+
+resource "talos_cluster_kubeconfig" "this" {
+  depends_on = [talos_cluster.this]
+
+  node                 = var.control_plane.ip
+  client_configuration = talos_machine_secrets.this.client_configuration
+}
+
+data "talos_client_configuration" "this" {
+  cluster_name         = var.cluster_name
+  client_configuration = talos_machine_secrets.this.client_configuration
+  endpoints            = [var.control_plane.ip]
+  nodes                = concat([var.control_plane.ip], local.worker_ips)
+}
+
+data "talos_cluster_health" "this" {
+  depends_on = [talos_cluster.this, talos_machine.worker]
+
+  client_configuration = talos_machine_secrets.this.client_configuration
+  endpoints            = [var.control_plane.ip]
+  control_plane_nodes  = [var.control_plane.ip]
+  worker_nodes         = local.worker_ips
+}

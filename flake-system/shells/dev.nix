@@ -8,6 +8,10 @@
   nix-output-monitor,
   nixfmt-rfc-style,
   markdownlint-cli,
+  opentofu,
+  talosctl,
+  kubectl,
+  fluxcd,
   writeShellScriptBin,
   treefmt-wrapper ? null,
   dev-process ? null,
@@ -51,7 +55,11 @@ mkShell {
       # nodePackages.prettier # Prettier is an opinionated code formatter
       # typos # Source code spell checker
 
-      # -- (YOUR) EXTRA PKGS --
+      # -- CLUSTER --
+      opentofu # Provisions the cluster from terraform/
+      talosctl # Talos Linux node management
+      kubectl # Kubernetes CLI
+      fluxcd # Inspect and reconcile Flux resources
     ];
 
   shellHook = ''
@@ -59,6 +67,6 @@ mkShell {
     ${lib.optionalString (pre-commit != null) pre-commit.installationScript}
 
     # Welcome splash text
-    echo ""; echo -e "\e[1;37;42mWelcome to the templates devshell!\e[0m"; echo ""
+    echo ""; echo -e "\e[1;37;42mWelcome to the guenivir devshell!\e[0m"; echo ""
   '';
 }

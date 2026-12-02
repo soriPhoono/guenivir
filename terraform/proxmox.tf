@@ -1,0 +1,98 @@
+locals {
+  nodes = merge(
+    { "${var.cluster_name}-cp" = merge(var.control_plane, { role = "controlplane" }) },
+    { for name, node in var.workers : "${var.cluster_name}-${name}" => merge(node, { role = "worker" }) },
+  )
+}
+
+resource "talos_image_factory_schematic" "this" {
+  schematic = yamlencode({
+    customization = {
+      systemExtensions = {
+        officialExtensions = ["siderolabs/qemu-guest-agent"]
+      }
+    }
+  })
+}
+
+data "talos_image_factory_urls" "this" {
+  talos_version     = var.talos_version
+  schematic_id      = talos_image_factory_schematic.this.id
+  platform          = "nocloud"
+  disk_image_format = "qcow2"
+}
+
+resource "proxmox_download_file" "talos" {
+  for_each = toset([for node in local.nodes : node.host])
+
+  node_name    = each.key
+  datastore_id = var.image_datastore
+  content_type = "import"
+  file_name    = "${var.cluster_name}-talos-${var.talos_version}.qcow2"
+  url          = data.talos_image_factory_urls.this.urls.disk_image
+  overwrite    = false
+}
+
+resource "proxmox_virtual_environment_vm" "node" {
+  for_each = local.nodes
+
+  name      = each.key
+  node_name = each.value.host
+  tags      = ["talos", var.cluster_name, each.value.role]
+
+  machine       = "q35"
+  scsi_hardware = "virtio-scsi-single"
+
+  agent {
+    enabled = true
+  }
+
+  cpu {
+    cores = each.value.cores
+    type  = "x86-64-v2-AES"
+  }
+
+  memory {
+    dedicated = each.value.memory_mb
+  }
+
+  disk {
+    datastore_id = var.vm_datastore
+    import_from  = proxmox_download_file.talos[each.value.host].id
+    interface    = "scsi0"
+    size         = each.value.disk_gb
+    iothread     = true
+    discard      = "on"
+    ssd          = true
+  }
+
+  network_device {
+    bridge = var.network_bridge
+  }
+
+  operating_system {
+    type = "l26"
+  }
+
+  # Talos's nocloud image reads its static address from this cloud-init drive.
+  initialization {
+    datastore_id = var.vm_datastore
+
+    dns {
+      servers = var.network.dns_servers
+    }
+
+    ip_config {
+      ipv4 {
+        address = "${each.value.ip}/${var.network.prefix_length}"
+        gateway = var.network.gateway
+      }
+    }
+  }
+
+  lifecycle {
+    # The image only seeds a new disk. Talos upgrades itself in place, so a new
+    # image must not replace running nodes.
+    ignore_changes = [disk[0].import_from]
+  }
+}

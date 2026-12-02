@@ -41,6 +41,9 @@
           yamlfmt.enable = true; # An extensible command line tool or library to format yaml files.
           # mdformat.enable = true; # CommonMark compliant Markdown formatter
 
+          terraform.enable = true; # Formats OpenTofu files with `tofu fmt`
+          terraform.package = pkgs.opentofu;
+
           shellcheck.enable = true; # Shell script analysis tool
           shfmt.enable = true; # Shell parser and formatter
 

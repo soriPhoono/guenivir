@@ -1,0 +1,2 @@
+# Helm values for Flux Operator, used by both the bootstrap and the HelmRelease.
+{}

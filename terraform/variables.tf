@@ -1,0 +1,103 @@
+variable "state_passphrase" {
+  description = "Passphrase that encrypts state and plan files, at least 16 characters. Set it with TF_VAR_state_passphrase."
+  type        = string
+  sensitive   = true
+}
+
+variable "cluster_name" {
+  description = "Cluster name, and the directory under clusters/ that Flux reconciles."
+  type        = string
+  default     = "guenivir"
+}
+
+# --- Versions
+
+variable "talos_version" {
+  description = "Talos version to run. Changing it upgrades the nodes in place."
+  type        = string
+  default     = "v1.14.7"
+}
+
+variable "talos_config_contract" {
+  description = "Talos version the cluster was created with. Do not bump this on upgrades."
+  type        = string
+  default     = "v1.14"
+}
+
+variable "kubernetes_version" {
+  description = "Kubernetes version to run. Changing it runs Talos's upgrade-k8s procedure."
+  type        = string
+  default     = "v1.37.1"
+}
+
+# --- Proxmox
+
+variable "proxmox_insecure" {
+  description = "Skip TLS verification, for a Proxmox host with its default self-signed certificate."
+  type        = bool
+  default     = false
+}
+
+variable "image_datastore" {
+  description = "Datastore for the Talos disk image. It must allow the Import content type."
+  type        = string
+  default     = "local"
+}
+
+variable "vm_datastore" {
+  description = "Datastore for VM disks."
+  type        = string
+  default     = "local-lvm"
+}
+
+variable "network_bridge" {
+  description = "Proxmox bridge the nodes attach to."
+  type        = string
+  default     = "vmbr0"
+}
+
+# --- Nodes
+
+variable "network" {
+  description = "Network the nodes' static addresses belong to."
+  type = object({
+    prefix_length = number
+    gateway       = string
+    dns_servers   = list(string)
+  })
+}
+
+variable "control_plane" {
+  description = "The control plane node. Its address is also the Kubernetes API endpoint."
+  type = object({
+    host      = string # Proxmox node to run on
+    ip        = string
+    cores     = optional(number, 2)
+    memory_mb = optional(number, 4096)
+    disk_gb   = optional(number, 32)
+  })
+}
+
+variable "workers" {
+  description = "Worker nodes, keyed by a short name that is appended to the cluster name."
+  type = map(object({
+    host      = string # Proxmox node to run on
+    ip        = string
+    cores     = optional(number, 4)
+    memory_mb = optional(number, 8192)
+    disk_gb   = optional(number, 64)
+  }))
+
+  validation {
+    condition     = length(var.workers) > 0
+    error_message = "At least one worker is required: the control plane does not run workloads."
+  }
+}
+
+# --- Flux
+
+variable "flux_bootstrap_revision" {
+  description = "Bump to run the Flux bootstrap job again."
+  type        = number
+  default     = 1
+}

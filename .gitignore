@@ -1,2 +1,13 @@
 .direnv/
 .pre-commit-config.yaml
+
+# OpenTofu
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+
+# Cluster credentials
+kubeconfig
+talosconfig
