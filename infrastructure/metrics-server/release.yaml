@@ -21,8 +21,3 @@ spec:
       sourceRef:
         kind: HelmRepository
         name: metrics-server
-  values:
-    args:
-      # Development only. Talos's kubelets serve self-signed certificates unless
-      # rotate-server-certificates and a CSR approver are set up.
-      - --kubelet-insecure-tls

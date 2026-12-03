@@ -8,6 +8,9 @@ this repository.
   installs Flux Operator once.
 - `clusters/<cluster_name>/` is what Flux reconciles, including Flux Operator
   itself. `guenivir` is production and `guenivir-dev` is for development.
+- `infrastructure/` is what both clusters run. Each cluster includes it from
+  `clusters/<cluster_name>/infrastructure/`, along with its own addresses, names
+  and secrets. Only storage differs entirely.
 
 ## Prerequisites
 
@@ -17,7 +20,8 @@ this repository.
   templates, and use the network bridge. Image downloads also need `Sys.Audit`
   and `Sys.Modify`.
 - A free static IP address for each node, reachable from where you run OpenTofu.
-- `clusters/` pushed to `main` on GitHub, since Flux pulls from there.
+- `clusters/` and `infrastructure/` pushed to `main` on GitHub, since Flux pulls
+  from there.
 
 ## Create the cluster
 
@@ -95,15 +99,17 @@ With three or more workers, raise the mon count and the pool replica sizes.
 ## Networking
 
 `cni = "cilium"` replaces Talos's default Flannel and kube-proxy with Cilium. Set
-it when creating a cluster, not on a running one. `guenivir-dev` uses it, and
-hands out LoadBalancer addresses from
-`clusters/guenivir-dev/cilium/load-balancer.yaml`.
+it when creating a cluster, not on a running one. Both clusters need it, because
+`infrastructure/` includes Cilium. LoadBalancer addresses come from
+`clusters/<cluster_name>/infrastructure/load-balancer.yaml`.
 
 ## Publishing apps
 
-On `guenivir-dev`, a private app gets an Ingress with the class `tailscale`. A
-public app gets a `TunnelBinding` next to its Service, which also creates its DNS
-record:
+A private app gets an Ingress with the class `tailscale`. This is the only way to
+publish apps on `guenivir-dev`, which has the Cloudflare operator but no tunnel.
+
+On `guenivir`, a public app gets a `TunnelBinding` next to its Service, which also
+creates its DNS record:
 
 ```yaml
 apiVersion: networking.cfargotunnel.com/v1alpha1
@@ -113,18 +119,32 @@ metadata:
 subjects:
   - name: example # the Service
     spec:
-      fqdn: example-dev.cryptic-coders.net
+      fqdn: example.cryptic-coders.net
 tunnelRef:
   kind: ClusterTunnel
-  name: guenivir-dev
+  name: guenivir
 ```
 
 Use a single level of subdomain, because Cloudflare's free certificate covers no
 deeper. To route through Traefik, set `target` beside `fqdn` to
 `http://traefik.traefik.svc.cluster.local` and add an `HTTPRoute`.
 
-Before destroying the cluster, delete the bindings and then the `ClusterTunnel`.
+Before destroying `guenivir`, delete the bindings and then the `ClusterTunnel`.
 Otherwise the tunnel and its DNS records stay in Cloudflare.
+
+## Before deploying production
+
+`guenivir` still needs the following, which depend on its hardware and age key:
+
+- A rule for `clusters/guenivir/` in `.sops.yaml`, with the cluster's public key.
+- In `clusters/guenivir/infrastructure/`, a `load-balancer.yaml`, a fixed address
+  for Traefik and the Tailscale `operator-oauth` secret, as on `guenivir-dev`.
+- In `clusters/guenivir/cloudflare-tunnel/tunnel/`, the `cloudflare-secrets`
+  secret in the `cloudflare-operator-system` namespace, with the API token under
+  `CLOUDFLARE_API_TOKEN`.
+- Signed kubelet certificates. Without them metrics-server can't read metrics.
+- A branch or tag of its own to follow. Both clusters follow `main`, so a change
+  to `infrastructure/` would otherwise reach them at the same time.
 
 ## Upgrades
 
@@ -133,8 +153,8 @@ Otherwise the tunnel and its DNS records stay in Cloudflare.
 - **Kubernetes:** change `kubernetes_version` and apply.
 - **Flux Operator:** change the chart tag in
   `clusters/<cluster_name>/flux-system/flux-operator.yaml` and push.
-- **Cilium:** change the chart tag in `clusters/<cluster_name>/cilium/source.yaml`
-  and push.
+- **Cilium:** change the chart tag in `infrastructure/cilium/source.yaml` and
+  push.
 - **Rook:** change the version in both `operator.yaml` and `cluster.yaml` under
   `clusters/guenivir/rook-ceph/`, and match `csi-drivers.yaml` to the
   `ceph-csi-operator` version the operator chart depends on.

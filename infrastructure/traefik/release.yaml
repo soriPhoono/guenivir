@@ -27,7 +27,3 @@ spec:
           protocol: HTTP
           namespacePolicy:
             from: All
-    service:
-      annotations:
-        # Fixed, from the pool in ../cilium/load-balancer.yaml.
-        lbipam.cilium.io/ips: 192.168.122.60

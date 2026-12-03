@@ -1,0 +1,5 @@
+# Flux applies the directory below through sync.yaml, after the operator.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - sync.yaml

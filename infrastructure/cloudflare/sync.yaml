@@ -1,15 +1,17 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: cert-manager
+  name: cloudflare-operator
   namespace: flux-system
 spec:
+  dependsOn:
+    - name: cert-manager # issues the operator's webhook certificate
   interval: 1h
   retryInterval: 1m
   timeout: 5m
   prune: true
   wait: true
-  path: ./clusters/guenivir-dev/cert-manager/install
+  path: ./infrastructure/cloudflare/operator
   sourceRef:
     kind: GitRepository
     name: flux-system

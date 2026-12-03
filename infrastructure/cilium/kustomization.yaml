@@ -3,7 +3,6 @@ kind: Kustomization
 resources:
   - source.yaml
   - release.yaml
-  - load-balancer.yaml
 configMapGenerator:
   - name: cilium-values
     namespace: kube-system

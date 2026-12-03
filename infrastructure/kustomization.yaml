@@ -1,0 +1,12 @@
+# Everything both clusters run. Each cluster adds its own settings in
+# clusters/<cluster_name>/infrastructure/.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - cert-manager
+  - cilium
+  - cloudflare
+  - gateway-api
+  - metrics-server
+  - tailscale
+  - traefik

@@ -3,10 +3,10 @@
 apiVersion: networking.cfargotunnel.com/v1alpha2
 kind: ClusterTunnel
 metadata:
-  name: guenivir-dev
+  name: guenivir
 spec:
   newTunnel:
-    name: guenivir-dev
+    name: guenivir
   cloudflare:
     accountId: b6e9a277e1c46db22032d0e2c04fb6ae
     domain: cryptic-coders.net

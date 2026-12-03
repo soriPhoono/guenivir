@@ -9,7 +9,7 @@ locals {
 
   # Pods have no network until Cilium runs, so it is installed before Flux.
   cilium     = var.cni == "cilium"
-  cilium_dir = "${path.root}/../clusters/${var.cluster_name}/cilium"
+  cilium_dir = "${path.root}/../infrastructure/cilium"
   cilium_charts = [for dir in local.cilium ? [local.cilium_dir] : [] : {
     name             = "cilium"
     repository       = "quay.io/cilium/charts/cilium"
