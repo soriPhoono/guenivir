@@ -6,7 +6,8 @@ this repository.
 
 - `terraform/` creates the VMs, configures Talos, bootstraps Kubernetes and
   installs Flux Operator once.
-- `clusters/guenivir/` is what Flux reconciles, including Flux Operator itself.
+- `clusters/<cluster_name>/` is what Flux reconciles, including Flux Operator
+  itself. `guenivir` is production and `guenivir-dev` is for development.
 
 ## Prerequisites
 
@@ -49,13 +50,30 @@ kubectl get nodes
 kubectl -n flux-system get fluxinstance,kustomization
 ```
 
+## Storage
+
+`guenivir-dev` uses local-path-provisioner, with `local-path` as the default
+storage class. Volumes are directories on one worker's system disk, created by
+`worker_directory_volumes = ["local-path-provisioner"]`. They are not replicated
+and have no enforced size.
+
+`guenivir` uses Rook, which runs Ceph on the workers that set `ceph_disk_gb`.
+That adds an empty second disk to the VM. `ceph-block` is the default storage class.
+
+The settings in `clusters/guenivir/rook-ceph/cluster.yaml` are for a single
+worker and keep one copy of the data, so losing the disk loses every volume.
+With three or more workers, raise the mon count and the pool replica sizes.
+
 ## Upgrades
 
 - **Talos:** change `talos_version`, then apply with `-parallelism=1` so that
   workers are drained one at a time. Leave `talos_config_contract` alone.
 - **Kubernetes:** change `kubernetes_version` and apply.
 - **Flux Operator:** change the chart tag in
-  `clusters/guenivir/flux-system/flux-operator.yaml` and push.
+  `clusters/<cluster_name>/flux-system/flux-operator.yaml` and push.
+- **Rook:** change the version in both `operator.yaml` and `cluster.yaml` under
+  `clusters/guenivir/rook-ceph/`, and match `csi-drivers.yaml` to the
+  `ceph-csi-operator` version the operator chart depends on.
 - **Flux:** follows the latest 2.x release that Flux Operator supports.
 
 `tofu destroy` is blocked by `prevent_destroy` on the cluster secrets. Remove

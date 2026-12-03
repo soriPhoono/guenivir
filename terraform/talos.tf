@@ -22,7 +22,7 @@ data "talos_machine_configuration" "node" {
   talos_version      = var.talos_config_contract
   kubernetes_version = var.kubernetes_version
 
-  config_patches = [
+  config_patches = concat([
     yamlencode({
       apiVersion = "v1alpha1"
       kind       = "UnattendedInstallConfig"
@@ -41,7 +41,14 @@ data "talos_machine_configuration" "node" {
       auto       = "off"
       hostname   = each.key
     }),
-  ]
+    ], [
+    for name in each.value.role == "worker" ? var.worker_directory_volumes : [] : yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "UserVolumeConfig"
+      name       = name
+      volumeType = "directory"
+    })
+  ])
 }
 
 # Used to drain a node before a Talos upgrade reboots it.

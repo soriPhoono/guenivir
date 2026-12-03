@@ -86,12 +86,21 @@ variable "workers" {
     cores     = optional(number, 4)
     memory_mb = optional(number, 8192)
     disk_gb   = optional(number, 64)
+
+    # Size of an extra, empty disk for Ceph. Leave unset for no Ceph storage.
+    ceph_disk_gb = optional(number)
   }))
 
   validation {
     condition     = length(var.workers) > 0
     error_message = "At least one worker is required: the control plane does not run workloads."
   }
+}
+
+variable "worker_directory_volumes" {
+  description = "Talos user volumes to create on every worker, as directories under /var/mnt on the system disk."
+  type        = set(string)
+  default     = []
 }
 
 # --- Flux

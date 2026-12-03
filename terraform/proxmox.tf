@@ -66,6 +66,20 @@ resource "proxmox_virtual_environment_vm" "node" {
     ssd          = true
   }
 
+  # Left raw for Rook, which finds it by its scsi1 device ID.
+  dynamic "disk" {
+    for_each = try(each.value.ceph_disk_gb, null) == null ? [] : [each.value.ceph_disk_gb]
+
+    content {
+      datastore_id = var.vm_datastore
+      interface    = "scsi1"
+      size         = disk.value
+      iothread     = true
+      discard      = "on"
+      ssd          = true
+    }
+  }
+
   network_device {
     bridge = var.network_bridge
   }

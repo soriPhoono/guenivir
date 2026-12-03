@@ -1,0 +1,94 @@
+# Sized for a single worker: one mon, one mgr, one OSD and one copy of the data.
+# Losing the Ceph disk loses every volume.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: rook-ceph-cluster
+  namespace: rook-ceph
+spec:
+  interval: 1h
+  timeout: 15m
+  dependsOn:
+    - name: rook-ceph
+    - name: ceph-csi-drivers
+  chart:
+    spec:
+      chart: rook-ceph-cluster
+      version: v1.21.3 # keep in step with operator.yaml
+      sourceRef:
+        kind: HelmRepository
+        name: rook-release
+  values:
+    operatorNamespace: rook-ceph
+    toolbox:
+      enabled: true
+    cephClusterSpec:
+      mon:
+        count: 1
+      mgr:
+        count: 1
+      cephConfig:
+        global:
+          osd_pool_default_size: "1"
+          mon_warn_on_pool_no_redundancy: "false"
+      storage:
+        useAllNodes: true
+        useAllDevices: false
+        # Only the scsi1 disk that OpenTofu adds for ceph_disk_gb.
+        devicePathFilter: ^/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1$
+      resources:
+        mon:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+        mgr:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+        osd:
+          requests:
+            cpu: 200m
+            memory: 2Gi
+          limits:
+            memory: 3Gi
+    cephBlockPools:
+      - name: builtin-mgr
+        spec:
+          name: .mgr
+          replicated:
+            size: 1
+            requireSafeReplicaSize: false
+        storageClass:
+          enabled: false
+      - name: ceph-blockpool
+        spec:
+          failureDomain: host
+          replicated:
+            size: 1
+            requireSafeReplicaSize: false
+        storageClass:
+          enabled: true
+          name: ceph-block
+          isDefault: true
+          reclaimPolicy: Delete
+          allowVolumeExpansion: true
+          volumeBindingMode: Immediate
+          parameters:
+            imageFormat: "2"
+            imageFeatures: layering
+            csi.storage.k8s.io/provisioner-secret-name: rook-csi-rbd-provisioner
+            csi.storage.k8s.io/provisioner-secret-namespace: rook-ceph
+            csi.storage.k8s.io/controller-expand-secret-name: rook-csi-rbd-provisioner
+            csi.storage.k8s.io/controller-expand-secret-namespace: rook-ceph
+            csi.storage.k8s.io/controller-publish-secret-name: rook-csi-rbd-provisioner
+            csi.storage.k8s.io/controller-publish-secret-namespace: rook-ceph
+            csi.storage.k8s.io/controller-modify-secret-name: rook-csi-rbd-provisioner
+            csi.storage.k8s.io/controller-modify-secret-namespace: rook-ceph
+            csi.storage.k8s.io/node-stage-secret-name: rook-csi-rbd-node
+            csi.storage.k8s.io/node-stage-secret-namespace: rook-ceph
+            csi.storage.k8s.io/node-publish-secret-name: rook-csi-rbd-node
+            csi.storage.k8s.io/node-publish-secret-namespace: rook-ceph
+            csi.storage.k8s.io/fstype: ext4
+    # Block storage only. Each of these adds daemons the worker has no room for.
+    cephFileSystems: []
+    cephObjectStores: []
