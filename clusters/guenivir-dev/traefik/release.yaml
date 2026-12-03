@@ -1,0 +1,33 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: traefik
+  namespace: traefik
+spec:
+  interval: 1h
+  install:
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
+  chartRef:
+    kind: OCIRepository
+    name: traefik
+  values:
+    global:
+      checkNewVersion: false
+    providers:
+      kubernetesGateway:
+        enabled: true
+    # Apps attach an HTTPRoute to this Gateway from their own namespace.
+    gateway:
+      name: traefik
+      listeners:
+        web:
+          port: 8000
+          protocol: HTTP
+          namespacePolicy:
+            from: All
+    service:
+      annotations:
+        # Fixed, from the pool in ../cilium/load-balancer.yaml.
+        lbipam.cilium.io/ips: 192.168.122.60
