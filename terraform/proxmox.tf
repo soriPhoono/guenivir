@@ -1,4 +1,16 @@
 locals {
+  # Production is larger to leave room for Rook Ceph.
+  node_sizes = {
+    dev = {
+      controlplane = { cores = 2, memory_mb = 4096 }
+      worker       = { cores = 4, memory_mb = 8192 }
+    }
+    prod = {
+      controlplane = { cores = 4, memory_mb = 8192 }
+      worker       = { cores = 8, memory_mb = 16384 }
+    }
+  }[var.environment]
+
   nodes = merge(
     { "${var.cluster_name}-cp" = merge(var.control_plane, { role = "controlplane" }) },
     { for name, node in var.workers : "${var.cluster_name}-${name}" => merge(node, { role = "worker" }) },
@@ -48,12 +60,12 @@ resource "proxmox_virtual_environment_vm" "node" {
   }
 
   cpu {
-    cores = each.value.cores
+    cores = coalesce(each.value.cores, local.node_sizes[each.value.role].cores)
     type  = "x86-64-v2-AES"
   }
 
   memory {
-    dedicated = each.value.memory_mb
+    dedicated = coalesce(each.value.memory_mb, local.node_sizes[each.value.role].memory_mb)
   }
 
   disk {

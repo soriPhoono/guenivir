@@ -69,6 +69,16 @@ variable "network_bridge" {
 
 # --- Nodes
 
+variable "environment" {
+  description = "Sets the CPU and memory of the nodes: dev or prod. The SecretSpec profile sets it with TF_VAR_environment."
+  type        = string
+
+  validation {
+    condition     = contains(["dev", "prod"], var.environment)
+    error_message = "Must be dev or prod."
+  }
+}
+
 variable "network" {
   description = "Network the nodes' static addresses belong to."
   type = object({
@@ -83,8 +93,8 @@ variable "control_plane" {
   type = object({
     host      = string # Proxmox node to run on
     ip        = string
-    cores     = optional(number, 2)
-    memory_mb = optional(number, 4096)
+    cores     = optional(number) # Defaults to the environment's size
+    memory_mb = optional(number) # Defaults to the environment's size
     disk_gb   = optional(number, 32)
   })
 }
@@ -94,8 +104,8 @@ variable "workers" {
   type = map(object({
     host      = string # Proxmox node to run on
     ip        = string
-    cores     = optional(number, 4)
-    memory_mb = optional(number, 8192)
+    cores     = optional(number) # Defaults to the environment's size
+    memory_mb = optional(number) # Defaults to the environment's size
     disk_gb   = optional(number, 64)
 
     # Size of an extra, empty disk for Ceph. Leave unset for no Ceph storage.

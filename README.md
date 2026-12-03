@@ -57,6 +57,17 @@ kubectl get nodes
 kubectl -n flux-system get fluxinstance,kustomization
 ```
 
+### Node sizes
+
+The SecretSpec profile sets `TF_VAR_environment`, which decides the size of the
+nodes. To size one node differently, set its `cores` or `memory_mb` in
+`terraform.tfvars`.
+
+| Profile        | Environment | Control plane | Worker         |
+| -------------- | ----------- | ------------- | -------------- |
+| `guenivir-dev` | `dev`       | 2 cores, 4 GB | 4 cores, 8 GB  |
+| `guenivir`     | `prod`      | 4 cores, 8 GB | 8 cores, 16 GB |
+
 ## Secrets
 
 Secrets are committed encrypted with [SOPS](https://getsops.io), in files named
