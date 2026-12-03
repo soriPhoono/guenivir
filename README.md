@@ -92,6 +92,13 @@ The settings in `clusters/guenivir/rook-ceph/cluster.yaml` are for a single
 worker and keep one copy of the data, so losing the disk loses every volume.
 With three or more workers, raise the mon count and the pool replica sizes.
 
+## Networking
+
+`cni = "cilium"` replaces Talos's default Flannel and kube-proxy with Cilium. Set
+it when creating a cluster, not on a running one. `guenivir-dev` uses it, and
+hands out LoadBalancer addresses from
+`clusters/guenivir-dev/cilium/load-balancer.yaml`.
+
 ## Upgrades
 
 - **Talos:** change `talos_version`, then apply with `-parallelism=1` so that
@@ -99,6 +106,8 @@ With three or more workers, raise the mon count and the pool replica sizes.
 - **Kubernetes:** change `kubernetes_version` and apply.
 - **Flux Operator:** change the chart tag in
   `clusters/<cluster_name>/flux-system/flux-operator.yaml` and push.
+- **Cilium:** change the chart tag in `clusters/<cluster_name>/cilium/source.yaml`
+  and push.
 - **Rook:** change the version in both `operator.yaml` and `cluster.yaml` under
   `clusters/guenivir/rook-ceph/`, and match `csi-drivers.yaml` to the
   `ceph-csi-operator` version the operator chart depends on.

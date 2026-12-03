@@ -114,6 +114,17 @@ variable "worker_directory_volumes" {
   default     = []
 }
 
+variable "cni" {
+  description = "Pod network: Talos's built-in flannel, or cilium, which also replaces kube-proxy. Choose it when creating the cluster."
+  type        = string
+  default     = "flannel"
+
+  validation {
+    condition     = contains(["flannel", "cilium"], var.cni)
+    error_message = "Must be flannel or cilium."
+  }
+}
+
 # --- Flux
 
 variable "flux_bootstrap_revision" {

@@ -1,0 +1,38 @@
+# Helm values for Cilium, used by both the bootstrap and the HelmRelease.
+ipam:
+  mode: kubernetes
+# Replaces kube-proxy, reaching the API server through Talos's KubePrism.
+kubeProxyReplacement: true
+k8sServiceHost: localhost
+k8sServicePort: 7445
+# Talos mounts cgroups itself and does not let workloads load kernel modules.
+cgroup:
+  autoMount:
+    enabled: false
+  hostRoot: /sys/fs/cgroup
+securityContext:
+  capabilities:
+    ciliumAgent:
+      - CHOWN
+      - KILL
+      - NET_ADMIN
+      - NET_RAW
+      - IPC_LOCK
+      - SYS_ADMIN
+      - SYS_RESOURCE
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    cleanCiliumState:
+      - NET_ADMIN
+      - SYS_ADMIN
+      - SYS_RESOURCE
+# Announces the addresses in load-balancer.yaml on the local network.
+l2announcements:
+  enabled: true
+# The Tailscale operator's proxies need to see traffic to service addresses.
+socketLB:
+  hostNamespaceOnly: true
+operator:
+  replicas: 1

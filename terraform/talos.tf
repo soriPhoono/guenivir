@@ -2,6 +2,12 @@ locals {
   cluster_endpoint = "https://${var.control_plane.ip}:6443"
   worker_ips       = [for worker in var.workers : worker.ip]
   installer_image  = data.talos_image_factory_urls.this.urls.installer
+
+  # Cilium takes the place of both.
+  no_default_cni = [
+    { apiVersion = "v1alpha1", kind = "KubeFlannelCNIConfig", "$patch" = "delete" },
+    { apiVersion = "v1alpha1", kind = "KubeProxyConfig", enabled = false },
+  ]
 }
 
 resource "talos_machine_secrets" "this" {
@@ -48,6 +54,8 @@ data "talos_machine_configuration" "node" {
       name       = name
       volumeType = "directory"
     })
+    ], [
+    for patch in local.no_default_cni : yamlencode(patch) if each.value.role == "controlplane" && var.cni == "cilium"
   ])
 }
 
