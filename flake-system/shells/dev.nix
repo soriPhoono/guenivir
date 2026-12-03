@@ -67,6 +67,9 @@ mkShell {
       secretspec # Supplies the secrets declared in secretspec.toml
     ];
 
+  KUBECONFIG = "./kubeconfig";
+  TALOSCONFIG = "./talosconfig";
+
   shellHook = ''
     ${lib.concatLines (lib.mapAttrsToList (name: value: "export ${name}=${value}") env)}
     ${lib.optionalString (pre-commit != null) pre-commit.installationScript}
