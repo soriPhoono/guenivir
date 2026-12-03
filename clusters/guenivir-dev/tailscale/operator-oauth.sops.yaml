@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: operator-oauth
+  namespace: tailscale
+stringData:
+  client_id: ENC[AES256_GCM,data:+rc/RW65tQlblA+HFsAnsss=,iv:8x5hQDOgCT1lbaewu/v4w4sjFDXAdq1HNvqhdNgMrgk=,tag:d4VBYu2rFm/9JmrLUOLotw==,type:str]
+  client_secret: ENC[AES256_GCM,data:0Fv/8V0bvpP3T4CQnpttjajYwc/TsFthIbg37VYWp3aPfcNJ3vpM11DqlAr1DEw4/rjFzusg0QypyJzzUEkL,iv:35YY6+up9Y4UYu+8BZFML0keEeYyx2w1qWZ6YnZgnIo=,tag:iWIT7w6mZjjiGJKYD4oCKg==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBhejJBakdVc3R4WWNkVFpD
+        eFp4VHJTUmdibFBpRlBnZ1lpcWRSK1M3TENBCmlrblZJRTB5N0VvZjVzVjBYMVVu
+        MDMzWGh1S1d6c1FXWlFNRjJBRGJyOVUKLS0tIFZjK014Z0lQU21TbkMwVThENEZl
+        aWtiK1lQT2FDMVlCYXRBMzg4bEpiTHMKeltvtKrkgIKLT93BpZ6c/K9n82VI6GSN
+        /fFgPxaHI6XPBfJn+22mASLpjsaZvu87fZ++bv9FcsSHfR7vpx6WYw==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age14swy3g4r4mr87vzzv2ra4uru4q2k4a3eg4tq0pms8qfyept08yrs8tvvqx
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-03T17:26:04Z"
+  mac: ENC[AES256_GCM,data:hbbfHvls2D1RL5moXLrH4J/5pNyQT4eQs0JM+Ot6VS6TcAYbSIs/cQY8oofjXHh9/mSDTzA2K+DBGKPaChSfklKUwA8wGz2ovI9+rBbGjx6ZtNKDoOg5BIxwes+3D9eqb8lL4lNIRKYvfkFHWn69Ull6LFEmmshE33aeL8euzUQ=,iv:LRLpzo1sGZJyvz4l0744xyctBgmbOG+qEOQmYMu8qpU=,tag:iKSj8gS3cSP5+S+Lew+Yug==,type:str]
+  version: 3.13.3
