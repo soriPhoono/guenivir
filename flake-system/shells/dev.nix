@@ -12,6 +12,9 @@
   talosctl,
   kubectl,
   fluxcd,
+  sops,
+  age,
+  secretspec,
   writeShellScriptBin,
   treefmt-wrapper ? null,
   dev-process ? null,
@@ -25,8 +28,7 @@ let
   };
 
   env = {
-    # MY_ENV_VAR = "Hello, World!";
-    # MY_OTHER_ENV_VAR = "Goodbye, World!";
+    SECRETSPEC_PROFILE = "guenivir-dev"; # Pass `-P guenivir` for production
   };
 in
 mkShell {
@@ -60,6 +62,9 @@ mkShell {
       talosctl # Talos Linux node management
       kubectl # Kubernetes CLI
       fluxcd # Inspect and reconcile Flux resources
+      sops # Edit the encrypted secrets under clusters/
+      age # Generate the keys sops encrypts to
+      secretspec # Supplies the secrets declared in secretspec.toml
     ];
 
   shellHook = ''

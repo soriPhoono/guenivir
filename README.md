@@ -29,6 +29,9 @@ export PROXMOX_VE_API_TOKEN='user@realm!token=secret'
 export TF_VAR_state_passphrase='at least 16 characters'
 ```
 
+The cluster's age key comes from SecretSpec, so create it first as described
+under [Secrets](#secrets).
+
 State is stored locally and encrypted with the passphrase. Back up both: the
 state holds the cluster's CA keys, and can't be read without the passphrase.
 
@@ -36,8 +39,8 @@ state holds the cluster's CA keys, and can't be read without the passphrase.
 cd terraform
 cp terraform.tfvars.example terraform.tfvars # then edit it
 tofu init
-tofu plan -out cluster.tfplan
-tofu apply cluster.tfplan
+secretspec run -- tofu plan -out cluster.tfplan
+secretspec run -- tofu apply cluster.tfplan
 ```
 
 Fetch the client credentials. Both files are gitignored:
@@ -48,6 +51,31 @@ Fetch the client credentials. Both files are gitignored:
 export KUBECONFIG="$PWD/../kubeconfig" TALOSCONFIG="$PWD/../talosconfig"
 kubectl get nodes
 kubectl -n flux-system get fluxinstance,kustomization
+```
+
+## Secrets
+
+Secrets are committed encrypted with [SOPS](https://getsops.io), in files named
+`*.sops.yaml`, and Flux decrypts them in the cluster. Each cluster has its own
+age key, which [SecretSpec](https://secretspec.dev) keeps in your keyring under
+a profile named after the cluster. The dev shell selects `guenivir-dev`. Pass
+`-P guenivir` after the subcommand for production.
+
+Create the key once per cluster:
+
+```sh
+age-keygen | grep AGE-SECRET-KEY | secretspec set SOPS_AGE_KEY
+```
+
+This prints the public key, which goes in `.sops.yaml`. OpenTofu gives the
+private key to Flux. Back it up from `secretspec get SOPS_AGE_KEY`, since nothing
+can be decrypted without it.
+
+To add or change a secret, edit it through SOPS and list the file in the
+directory's `kustomization.yaml`:
+
+```sh
+secretspec run -- sops clusters/guenivir-dev/example/secret.sops.yaml
 ```
 
 ## Storage

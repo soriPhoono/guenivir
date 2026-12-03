@@ -22,6 +22,7 @@
         settings = {
           global.excludes = [
             "*.age" # Age encrypted files
+            "*.sops.yaml" # Written by sops
             "pnpm-lock.yaml" # Generated lockfile, rewritten by yamlfmt
             "**/pnpm-lock.yaml"
           ];

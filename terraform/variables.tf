@@ -4,6 +4,17 @@ variable "state_passphrase" {
   sensitive   = true
 }
 
+variable "sops_age_key" {
+  description = "The cluster's age private key, which Flux uses to decrypt secrets in Git. Set it with TF_VAR_sops_age_key."
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = startswith(var.sops_age_key, "AGE-SECRET-KEY-")
+    error_message = "Must be only the AGE-SECRET-KEY-... line of the key file."
+  }
+}
+
 variable "cluster_name" {
   description = "Cluster name, and the directory under clusters/ that Flux reconciles."
   type        = string

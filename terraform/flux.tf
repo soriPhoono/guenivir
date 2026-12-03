@@ -16,6 +16,20 @@ module "flux_operator_bootstrap" {
 
   revision = var.flux_bootstrap_revision
 
+  # The key Flux decrypts *.sops.yaml files with. Only its hash is kept in state.
+  managed_resources = {
+    secrets_yaml = yamlencode({
+      apiVersion = "v1"
+      kind       = "Secret"
+      metadata = {
+        name = "sops-age"
+      }
+      stringData = {
+        "age.agekey" = var.sops_age_key
+      }
+    })
+  }
+
   gitops_resources = {
     instance_yaml = file("${local.flux_dir}/flux-instance.yaml")
     operator_chart = {

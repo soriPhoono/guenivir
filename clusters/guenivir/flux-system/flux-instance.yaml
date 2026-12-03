@@ -23,3 +23,15 @@ spec:
     url: https://github.com/soriphoono/guenivir.git
     ref: refs/heads/main
     path: clusters/guenivir
+  kustomize:
+    patches:
+      # OpenTofu creates the sops-age secret, see terraform/flux.tf.
+      - target:
+          kind: Kustomization
+        patch: |
+          - op: add
+            path: /spec/decryption
+            value:
+              provider: sops
+              secretRef:
+                name: sops-age

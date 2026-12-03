@@ -33,6 +33,25 @@
             check-added-large-files.enable = true;
 
             gitleaks.enable = true;
+
+            # Refuse to commit a *.sops.yaml file that is not encrypted
+            sops-encrypted = {
+              enable = true;
+              name = "sops-encrypted";
+              files = "[^/]\\.sops\\.yaml$";
+              entry = toString (
+                pkgs.writeShellScript "sops-encrypted" ''
+                  status=0
+                  for file in "$@"; do
+                    if ! ${lib.getExe pkgs.sops} filestatus "$file" | grep -q '"encrypted":true'; then
+                      echo "$file is not encrypted"
+                      status=1
+                    fi
+                  done
+                  exit $status
+                ''
+              );
+            };
           };
         };
     };
