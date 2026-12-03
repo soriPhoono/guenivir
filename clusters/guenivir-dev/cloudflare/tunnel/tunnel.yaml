@@ -1,0 +1,21 @@
+# Apps are published through this tunnel with a TunnelBinding. Delete this before
+# the secret or the cluster, or the tunnel is left behind in Cloudflare.
+apiVersion: networking.cfargotunnel.com/v1alpha2
+kind: ClusterTunnel
+metadata:
+  name: guenivir-dev
+spec:
+  newTunnel:
+    name: guenivir-dev
+  cloudflare:
+    accountId: b6e9a277e1c46db22032d0e2c04fb6ae
+    domain: cryptic-coders.net
+    secret: cloudflare-secrets
+  fallbackTarget: http_status:404
+  deployPatch: |
+    spec:
+      template:
+        spec:
+          containers:
+            - name: cloudflared
+              image: cloudflare/cloudflared:2026.11.2

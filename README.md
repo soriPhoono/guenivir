@@ -99,6 +99,33 @@ it when creating a cluster, not on a running one. `guenivir-dev` uses it, and
 hands out LoadBalancer addresses from
 `clusters/guenivir-dev/cilium/load-balancer.yaml`.
 
+## Publishing apps
+
+On `guenivir-dev`, a private app gets an Ingress with the class `tailscale`. A
+public app gets a `TunnelBinding` next to its Service, which also creates its DNS
+record:
+
+```yaml
+apiVersion: networking.cfargotunnel.com/v1alpha1
+kind: TunnelBinding
+metadata:
+  name: example
+subjects:
+  - name: example # the Service
+    spec:
+      fqdn: example-dev.cryptic-coders.net
+tunnelRef:
+  kind: ClusterTunnel
+  name: guenivir-dev
+```
+
+Use a single level of subdomain, because Cloudflare's free certificate covers no
+deeper. To route through Traefik, set `target` beside `fqdn` to
+`http://traefik.traefik.svc.cluster.local` and add an `HTTPRoute`.
+
+Before destroying the cluster, delete the bindings and then the `ClusterTunnel`.
+Otherwise the tunnel and its DNS records stay in Cloudflare.
+
 ## Upgrades
 
 - **Talos:** change `talos_version`, then apply with `-parallelism=1` so that
