@@ -23,41 +23,15 @@ spec:
           resources:
             requests:
               storage: 20Gi
-    # Sends warning and critical alerts through Resend. Each cluster provides
-    # the alertmanager-smtp secret, with a Resend API key under `password`.
+    # Alerts are emailed through Resend. The recipient is a personal address and
+    # Alertmanager cannot read it from a file, so each cluster keeps its whole
+    # configuration in the SOPS-encrypted alertmanager-config secret, and its
+    # Resend API key in alertmanager-smtp under `password`.
     alertmanager:
       spec:
+        configSecret: alertmanager-config
         secrets:
           - alertmanager-smtp
-      config:
-        global:
-          smtp_smarthost: smtp.resend.com:587
-          smtp_require_tls: true
-          smtp_from: alerts@cryptic-coders.net
-          smtp_auth_username: resend
-          smtp_auth_password_file: /etc/vm/secrets/alertmanager-smtp/password
-        route:
-          receiver: email
-          group_by: [alertname, namespace]
-          group_wait: 30s
-          group_interval: 5m
-          repeat_interval: 12h
-          routes:
-            # Watchdog always fires, to show alerting works, and info alerts
-            # are only for dashboards.
-            - matchers: ['severity=~"none|info"']
-              receiver: blackhole
-        inhibit_rules:
-          # A critical alert silences warnings about the same thing.
-          - source_matchers: [severity=critical]
-            target_matchers: [severity=warning]
-            equal: [alertname, namespace]
-        receivers:
-          - name: blackhole
-          - name: email
-            email_configs:
-              - to: alerts@cryptic-coders.net
-                send_resolved: true
     grafana:
       fullnameOverride: grafana
     # Talos binds the controller manager and scheduler to localhost and runs etcd

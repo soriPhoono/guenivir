@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: alertmanager-config
+  namespace: monitoring
+stringData:
+  alertmanager.yaml: ENC[AES256_GCM,data:NhlTjwIAHO0+6slzyQCIsfUBrfdNeg7QeTC+9luLGVLL0x3zgek9zeb8cYcM6cCNDG47doMzVlnA/9KphPRgrsfYipD6Wks3fT5C5o1HJAonBW55XS/qbBvy8zTkofiY1li/62y95uL+wIylBXGgxrB7/DOpQubupLoYv7q72IojvZCmIclGK+pyAuTEvbMdWKMrp58u6Sl5IZRFF5TE9/nA0jt6MlMj6hqycXrBa89+YcIsQ2jvfLMIEVt5Ck2QRPvVzqfIl5oJ9DqID45TMWYMmPFfYJm2DCj9CIQuVO5JFvK2zdVKSyRRidI1cpM/A9XPYlyl6GBkUv0ljmpzhL8GG1k3HGnj8PXQiiiI0lJBSluviAo6ljJrfj+n4q2TDpK2ImFdUoMH8O4rHxxZ5ud1L2WjtKWt+iiWIoitdQqJfnSqWs9dWQWOPmWfthwA0aoyfJL0TzH+Qiw63weDRFxrTYLJBee3y3Y2AlJeA2pw4hhNd6pSwYzqpoUDdlQqKt7crpmN58fJ4Xmn8Y9Aj1gOV8RYPCBGEZI8aupgGergoEvY0mRx6Ah+pAMU7DTniPlGjOTBSEM2B3Vvhx+NVFUGoET9L38KTQuxwU2gmuiEsSSMYvDCX5aPNcAktHHawRTMElow6yww9L7lJVAId4j14lbgR8P5uUF0qyjBi3om/IGjvkq1FEx13CRCRwxrcB9XealSn/ta6knySqeieKjAFpjlJoXF8v3pe6OIhM9o14H+M9PQELe+VvdDyP6UKyKu0lAZ2/8LKWhuKKlmbYBCpgqxcpRlxB5JUxvWbNwf5tvpPTRBVLLS2nBK6XH3ygZSjpiiRTAJRJ+EnoUw14hEtnQ53rOlhUqrlU+NW3k1bLDkzxIW5Xalv6x2dU3YbxcbYMHGfz/SjYkXhxStCaXISN1I+qz08ZltnCbxlDHplpw2clVqu1JvMHbKj8/DypCQfks6bupZThP+k1SF5Y1k1qw9gyfP2T+k/aGN2G95rClFJGmBaCE+NbVa+eUMP/QbVDsgfmmKiC8u8YqbqWAGgQXcsi135e1TR4FUe8zq77K1N3S639UZVj2yq6O7iJowxVU30t2YkRlPMUiO1mbsbCBiPasjP9MfhXs=,iv:7qZz2CIA1F+0txcA0TnLH8uFejwSSiiTNkSLHBkhZyM=,tag:Za/UlFNBRrkh+Gp5JqZauQ==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBwZXBSS253cXFsd3cvWU9G
+        WXhWRWkzMWM1K1BUQUI3cHh6aGliaU9PZWxJClVhRW5aY1NReHg3L21ZSDQxMm8x
+        VHU3aDRIbUNYQVg1ZkgxUmUvdjlKdVkKLS0tIFd0NlZyMUszaElBTGR3Rjh1eUE5
+        VW5hNGZZbVlyVk1xcGliZXVkUmlKdk0KvqSxHLIuYwUkXvwR8iuiTpId5vPvCY6U
+        lNq4KiWtvLA82ZoUiKBdSuQFToY/0hYyu+acTRYnFq18O+MuneR1Xw==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age14swy3g4r4mr87vzzv2ra4uru4q2k4a3eg4tq0pms8qfyept08yrs8tvvqx
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-06T22:12:12Z"
+  mac: ENC[AES256_GCM,data:GKyMOF94uVydXp+QMNH0pSXbDeS6qNMTXCjYXMVzMPnIYyq9AhJTnnGmCSenr3s6YV1sF2YkEHtRWb3b0XycI/FJXRzTEEGIL7OsUAiNwA7tqtWdw6iyDhFmy9Pqsbi7+C7T8yIZO/za9QGJBqXYU4a7K9WG02qX252VoMVg33s=,iv:S/1Wufv8A8dAr8yKpGtNc3iJ9GowOi1gVI6jLJgVaNM=,tag:Z7oAwq8NN9ue2IJt+NhvGQ==,type:str]
+  version: 3.13.3
