@@ -1,0 +1,17 @@
+# Scrapes and rules use the chart's CRDs, so they cannot be in the same apply
+# as the chart on a new cluster. This Kustomization retries until they exist.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: monitoring-config
+  namespace: flux-system
+spec:
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  prune: true
+  wait: true
+  path: ./k8s/infrastructure/monitoring/config
+  sourceRef:
+    kind: GitRepository
+    name: flux-system

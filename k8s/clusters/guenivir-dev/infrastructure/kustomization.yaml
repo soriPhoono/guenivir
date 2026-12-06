@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - ../../../infrastructure
   - load-balancer.yaml
+  - local-path-storage
   - tailscale-oauth.sops.yaml
   - alertmanager-smtp.sops.yaml
   - alertmanager-config.sops.yaml

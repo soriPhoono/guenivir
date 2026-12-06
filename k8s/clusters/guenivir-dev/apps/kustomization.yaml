@@ -1,0 +1,6 @@
+# Apps this cluster runs: the shared ones, plus this cluster's own settings and
+# secrets as patches and *.sops.yaml files, like infrastructure/.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../apps

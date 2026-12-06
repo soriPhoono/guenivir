@@ -1,0 +1,37 @@
+# Flux Operator reports the readiness of every Flux object as flux_resource_info.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
+metadata:
+  name: flux-operator
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - flux-system
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: flux-operator
+  endpoints:
+    - port: http
+      path: /metrics
+---
+# Alerts on state rather than Flux's events, so an alert lasts as long as the
+# problem and resolves when the object is ready again.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: flux
+  namespace: monitoring
+spec:
+  groups:
+    - name: flux
+      rules:
+        - alert: FluxResourceNotReady
+          expr: max by (kind, exported_namespace, name, reason) (flux_resource_info{ready!="True", suspended!="True"}) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} is not ready
+            description: >-
+              It has not been ready for 15 minutes, with reason {{ $labels.reason }}. Run `flux get all -A --status-selector ready=false` to see why.

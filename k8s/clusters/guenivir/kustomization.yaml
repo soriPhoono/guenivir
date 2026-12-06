@@ -1,0 +1,8 @@
+# What the FluxInstance applies. Infrastructure and apps are separate Flux
+# Kustomizations, so apps are only applied once the infrastructure is ready.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - flux-system
+  - infrastructure.yaml
+  - apps.yaml

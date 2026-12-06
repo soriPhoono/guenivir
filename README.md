@@ -6,12 +6,15 @@ this repository.
 
 - `terraform/` creates the VMs, configures Talos, bootstraps Kubernetes and
   installs Flux Operator once.
-- `k8s/clusters/<cluster_name>/` is what Flux reconciles, including Flux
-  Operator itself. `guenivir` is production and `guenivir-dev` is for
-  development.
+- `k8s/clusters/<cluster_name>/` is what Flux reconciles: Flux Operator itself,
+  and two Flux Kustomizations, `infrastructure` and `apps`. `apps` is applied
+  only once everything in `infrastructure` is ready. `guenivir` is production
+  and `guenivir-dev` is for development.
 - `k8s/infrastructure/` is what both clusters run. Each cluster includes it
   from `k8s/clusters/<cluster_name>/infrastructure/`, along with its own
   addresses, names and secrets. Only storage differs entirely.
+- `k8s/apps/` is the apps both clusters run, included the same way from
+  `k8s/clusters/<cluster_name>/apps/`.
 
 ## Prerequisites
 
@@ -103,9 +106,10 @@ and have no enforced size.
 `guenivir` uses Rook, which runs Ceph on the workers that set `ceph_disk_gb`.
 That adds an empty second disk to the VM. `ceph-block` is the default storage class.
 
-The settings in `k8s/clusters/guenivir/rook-ceph/cluster.yaml` are for a single
-worker and keep one copy of the data, so losing the disk loses every volume.
-With three or more workers, raise the mon count and the pool replica sizes.
+The settings in `k8s/clusters/guenivir/infrastructure/rook-ceph/cluster.yaml`
+are for a single worker and keep one copy of the data, so losing the disk loses
+every volume. With three or more workers, raise the mon count and the pool
+replica sizes.
 
 ## Networking
 
@@ -113,6 +117,16 @@ With three or more workers, raise the mon count and the pool replica sizes.
 it when creating a cluster, not on a running one. Both clusters need it, because
 `k8s/infrastructure/` includes Cilium. LoadBalancer addresses come from
 `k8s/clusters/<cluster_name>/infrastructure/load-balancer.yaml`.
+
+## Adding an app
+
+1. Put its manifests in `k8s/apps/<app>/` with a `kustomization.yaml`, and add
+   the directory to `k8s/apps/kustomization.yaml`.
+2. Add what differs per cluster, such as hostnames, in
+   `k8s/clusters/<cluster_name>/apps/kustomization.yaml` as patches, and its
+   secrets there as `*.sops.yaml` files.
+3. Push. Flux applies it after the infrastructure is ready. If it is still not
+   ready after 15 minutes, the `FluxResourceNotReady` alert is emailed.
 
 ## Publishing apps
 
@@ -156,9 +170,9 @@ Otherwise the tunnel and its DNS records stay in Cloudflare.
   `alertmanager-config` secret with the whole Alertmanager configuration under
   `alertmanager.yaml`. It is encrypted because it holds a personal address; copy
   it from `guenivir-dev` with `sops`.
-- In `k8s/clusters/guenivir/cloudflare-tunnel/tunnel/`, the `cloudflare-secrets`
-  secret in the `cloudflare-operator-system` namespace, with the API token under
-  `CLOUDFLARE_API_TOKEN`.
+- In `k8s/clusters/guenivir/infrastructure/cloudflare-tunnel/tunnel/`, the
+  `cloudflare-secrets` secret in the `cloudflare-operator-system` namespace,
+  with the API token under `CLOUDFLARE_API_TOKEN`.
 - Signed kubelet certificates. Without them metrics-server can't read metrics.
 - A branch or tag of its own to follow. Both clusters follow `main`, so a change
   to `k8s/infrastructure/` would otherwise reach them at the same time.
@@ -173,8 +187,9 @@ Otherwise the tunnel and its DNS records stay in Cloudflare.
 - **Cilium:** change the chart tag in `k8s/infrastructure/cilium/source.yaml` and
   push.
 - **Rook:** change the version in both `operator.yaml` and `cluster.yaml` under
-  `k8s/clusters/guenivir/rook-ceph/`, and match `csi-drivers.yaml` to the
-  `ceph-csi-operator` version the operator chart depends on.
+  `k8s/clusters/guenivir/infrastructure/rook-ceph/`, and match
+  `csi-drivers.yaml` to the `ceph-csi-operator` version the operator chart
+  depends on.
 - **Flux:** follows the latest 2.x release that Flux Operator supports.
 
 `tofu destroy` is blocked by `prevent_destroy` on the cluster secrets. Remove
