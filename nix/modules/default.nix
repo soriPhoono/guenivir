@@ -9,5 +9,6 @@
     # Add your nix expression here for import
   ];
 
-  flake-file.outputs = "flake-parts";
+  # The "flake-parts" preset imports ./modules, so the path is spelled out.
+  flake-file.outputs = "inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } ./nix/modules";
 }

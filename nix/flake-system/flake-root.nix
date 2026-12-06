@@ -9,6 +9,6 @@
     description = ''
       Provides `config.flake-root` with the path to the flake root.
     '';
-    default = ../.;
+    default = ../../.;
   };
 }
