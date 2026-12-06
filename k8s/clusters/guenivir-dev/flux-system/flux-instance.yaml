@@ -35,3 +35,12 @@ spec:
               provider: sops
               secretRef:
                 name: sops-age
+      # Temporary, while infrastructure moves to its own Kustomization: stops
+      # the root from deleting objects before the new Kustomization adopts them.
+      - target:
+          kind: Kustomization
+          name: flux-system
+        patch: |
+          - op: replace
+            path: /spec/prune
+            value: false
