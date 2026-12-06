@@ -1,5 +1,5 @@
 locals {
-  flux_dir = "${path.root}/../clusters/${var.cluster_name}/flux-system"
+  flux_dir = "${path.root}/../k8s/clusters/${var.cluster_name}/flux-system"
 
   # Bootstrap with the same chart version that Flux then reconciles from Git.
   flux_operator_version = one([
@@ -9,7 +9,7 @@ locals {
 
   # Pods have no network until Cilium runs, so it is installed before Flux.
   cilium     = var.cni == "cilium"
-  cilium_dir = "${path.root}/../infrastructure/cilium"
+  cilium_dir = "${path.root}/../k8s/infrastructure/cilium"
   cilium_charts = [for dir in local.cilium ? [local.cilium_dir] : [] : {
     name             = "cilium"
     repository       = "quay.io/cilium/charts/cilium"

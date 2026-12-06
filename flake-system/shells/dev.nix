@@ -62,7 +62,7 @@ mkShell {
       talosctl # Talos Linux node management
       kubectl # Kubernetes CLI
       fluxcd # Inspect and reconcile Flux resources
-      sops # Edit the encrypted secrets under clusters/
+      sops # Edit the encrypted secrets under k8s/clusters/
       age # Generate the keys sops encrypts to
       secretspec # Supplies the secrets declared in secretspec.toml
     ];

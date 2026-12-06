@@ -6,11 +6,12 @@ this repository.
 
 - `terraform/` creates the VMs, configures Talos, bootstraps Kubernetes and
   installs Flux Operator once.
-- `clusters/<cluster_name>/` is what Flux reconciles, including Flux Operator
-  itself. `guenivir` is production and `guenivir-dev` is for development.
-- `infrastructure/` is what both clusters run. Each cluster includes it from
-  `clusters/<cluster_name>/infrastructure/`, along with its own addresses, names
-  and secrets. Only storage differs entirely.
+- `k8s/clusters/<cluster_name>/` is what Flux reconciles, including Flux
+  Operator itself. `guenivir` is production and `guenivir-dev` is for
+  development.
+- `k8s/infrastructure/` is what both clusters run. Each cluster includes it
+  from `k8s/clusters/<cluster_name>/infrastructure/`, along with its own
+  addresses, names and secrets. Only storage differs entirely.
 
 ## Prerequisites
 
@@ -20,8 +21,7 @@ this repository.
   templates, and use the network bridge. Image downloads also need `Sys.Audit`
   and `Sys.Modify`.
 - A free static IP address for each node, reachable from where you run OpenTofu.
-- `clusters/` and `infrastructure/` pushed to `main` on GitHub, since Flux pulls
-  from there.
+- `k8s/` pushed to `main` on GitHub, since Flux pulls from there.
 
 ## Create the cluster
 
@@ -90,7 +90,7 @@ To add or change a secret, edit it through SOPS and list the file in the
 directory's `kustomization.yaml`:
 
 ```sh
-secretspec run -- sops clusters/guenivir-dev/example/secret.sops.yaml
+secretspec run -- sops k8s/clusters/guenivir-dev/example/secret.sops.yaml
 ```
 
 ## Storage
@@ -103,7 +103,7 @@ and have no enforced size.
 `guenivir` uses Rook, which runs Ceph on the workers that set `ceph_disk_gb`.
 That adds an empty second disk to the VM. `ceph-block` is the default storage class.
 
-The settings in `clusters/guenivir/rook-ceph/cluster.yaml` are for a single
+The settings in `k8s/clusters/guenivir/rook-ceph/cluster.yaml` are for a single
 worker and keep one copy of the data, so losing the disk loses every volume.
 With three or more workers, raise the mon count and the pool replica sizes.
 
@@ -111,8 +111,8 @@ With three or more workers, raise the mon count and the pool replica sizes.
 
 `cni = "cilium"` replaces Talos's default Flannel and kube-proxy with Cilium. Set
 it when creating a cluster, not on a running one. Both clusters need it, because
-`infrastructure/` includes Cilium. LoadBalancer addresses come from
-`clusters/<cluster_name>/infrastructure/load-balancer.yaml`.
+`k8s/infrastructure/` includes Cilium. LoadBalancer addresses come from
+`k8s/clusters/<cluster_name>/infrastructure/load-balancer.yaml`.
 
 ## Publishing apps
 
@@ -147,15 +147,16 @@ Otherwise the tunnel and its DNS records stay in Cloudflare.
 
 `guenivir` still needs the following, which depend on its hardware and age key:
 
-- A rule for `clusters/guenivir/` in `.sops.yaml`, with the cluster's public key.
-- In `clusters/guenivir/infrastructure/`, a `load-balancer.yaml`, a fixed address
-  for Traefik and the Tailscale `operator-oauth` secret, as on `guenivir-dev`.
-- In `clusters/guenivir/cloudflare-tunnel/tunnel/`, the `cloudflare-secrets`
+- A rule for `k8s/clusters/guenivir/` in `.sops.yaml`, with the cluster's
+  public key.
+- In `k8s/clusters/guenivir/infrastructure/`, a `load-balancer.yaml`, a fixed
+  address for Traefik and the Tailscale `operator-oauth` secret, as on `guenivir-dev`.
+- In `k8s/clusters/guenivir/cloudflare-tunnel/tunnel/`, the `cloudflare-secrets`
   secret in the `cloudflare-operator-system` namespace, with the API token under
   `CLOUDFLARE_API_TOKEN`.
 - Signed kubelet certificates. Without them metrics-server can't read metrics.
 - A branch or tag of its own to follow. Both clusters follow `main`, so a change
-  to `infrastructure/` would otherwise reach them at the same time.
+  to `k8s/infrastructure/` would otherwise reach them at the same time.
 
 ## Upgrades
 
@@ -163,11 +164,11 @@ Otherwise the tunnel and its DNS records stay in Cloudflare.
   workers are drained one at a time. Leave `talos_config_contract` alone.
 - **Kubernetes:** change `kubernetes_version` and apply.
 - **Flux Operator:** change the chart tag in
-  `clusters/<cluster_name>/flux-system/flux-operator.yaml` and push.
-- **Cilium:** change the chart tag in `infrastructure/cilium/source.yaml` and
+  `k8s/clusters/<cluster_name>/flux-system/flux-operator.yaml` and push.
+- **Cilium:** change the chart tag in `k8s/infrastructure/cilium/source.yaml` and
   push.
 - **Rook:** change the version in both `operator.yaml` and `cluster.yaml` under
-  `clusters/guenivir/rook-ceph/`, and match `csi-drivers.yaml` to the
+  `k8s/clusters/guenivir/rook-ceph/`, and match `csi-drivers.yaml` to the
   `ceph-csi-operator` version the operator chart depends on.
 - **Flux:** follows the latest 2.x release that Flux Operator supports.
 

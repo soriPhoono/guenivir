@@ -16,7 +16,7 @@ variable "sops_age_key" {
 }
 
 variable "cluster_name" {
-  description = "Cluster name, and the directory under clusters/ that Flux reconciles."
+  description = "Cluster name, and the directory under k8s/clusters/ that Flux reconciles."
   type        = string
   default     = "guenivir"
 }

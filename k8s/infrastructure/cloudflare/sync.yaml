@@ -1,21 +1,17 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: cloudflare-tunnel
+  name: cloudflare-operator
   namespace: flux-system
 spec:
   dependsOn:
-    - name: cloudflare-operator
+    - name: cert-manager # issues the operator's webhook certificate
   interval: 1h
   retryInterval: 1m
   timeout: 5m
   prune: true
   wait: true
-  path: ./clusters/guenivir/cloudflare-tunnel/tunnel
+  path: ./k8s/infrastructure/cloudflare/operator
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age

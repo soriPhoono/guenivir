@@ -22,7 +22,7 @@ spec:
     kind: GitRepository
     url: https://github.com/soriphoono/guenivir.git
     ref: refs/heads/main
-    path: clusters/guenivir
+    path: k8s/clusters/guenivir
   kustomize:
     patches:
       # OpenTofu creates the sops-age secret, see terraform/flux.tf.

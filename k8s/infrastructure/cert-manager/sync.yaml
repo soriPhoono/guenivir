@@ -9,7 +9,7 @@ spec:
   timeout: 5m
   prune: true
   wait: true
-  path: ./infrastructure/cert-manager/install
+  path: ./k8s/infrastructure/cert-manager/install
   sourceRef:
     kind: GitRepository
     name: flux-system
