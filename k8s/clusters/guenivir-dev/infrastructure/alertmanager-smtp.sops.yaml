@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: alertmanager-smtp
+  namespace: monitoring
+stringData:
+  password: ENC[AES256_GCM,data:qTF+aaxMy3W8cHEumVR4oZv74puFo72n7amz7DMXMNorPDOx,iv:N3PvcsPFz/rFr1JZe/ClAUC9df5QtTahf62GjdUIWhY=,tag:Fo6V6QzxcSJ6Of1LlTMbtQ==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBhZlRXNXA5SldpNnNkSnV1
+        UjBKY1k3REMzbjF2UEVkVDlCRzJUU1hsN1c4CkR2M1ArL1h2UEo1Qy9veCtoMDhv
+        YWdkTEk2NklDTGRiRlhKYlNpaWlmT28KLS0tIDRzbklDRjE4UFVtOTBkdGRnVkNV
+        eFlRVzlIVGtDV25rTUtIWUdrU0s3U2sK3Ckd4DigykWb5h4Z/IvvDTNvEeYsjZv+
+        KEhrVP2aS1Wfn7OoCOFam0Q4iqzM2+rqqaVSBolUcj4ZghgLqkaUdw==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age14swy3g4r4mr87vzzv2ra4uru4q2k4a3eg4tq0pms8qfyept08yrs8tvvqx
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-06T21:14:24Z"
+  mac: ENC[AES256_GCM,data:X5zwYS+fkSKmyBRCpRq6S2DR4lAHPr26GKFKfUabFV6ipSP85U3LY7XQvInIrFrVCbMegXheMG0v6ZbuVR37H2RsqITVqjqU+lTvkn1WeCb0dezyYBcwNnewnNsToJRzgr14Hzbcs/x/+GddEkwHE8f9XZhGXofESMiaf1bzoRU=,iv:KbjPOVRfMkQlkV6gWeaTD2Ib/7sk9Qv06xYinSR7/Ic=,tag:uPsRS54AuyoDutcOeFIigA==,type:str]
+  version: 3.13.3

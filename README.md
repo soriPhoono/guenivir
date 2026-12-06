@@ -151,6 +151,8 @@ Otherwise the tunnel and its DNS records stay in Cloudflare.
   public key.
 - In `k8s/clusters/guenivir/infrastructure/`, a `load-balancer.yaml`, a fixed
   address for Traefik and the Tailscale `operator-oauth` secret, as on `guenivir-dev`.
+- In `k8s/clusters/guenivir/infrastructure/`, the `alertmanager-smtp` secret in
+  the `monitoring` namespace, with a Resend API key under `password`.
 - In `k8s/clusters/guenivir/cloudflare-tunnel/tunnel/`, the `cloudflare-secrets`
   secret in the `cloudflare-operator-system` namespace, with the API token under
   `CLOUDFLARE_API_TOKEN`.

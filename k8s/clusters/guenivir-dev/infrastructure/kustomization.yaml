@@ -4,6 +4,7 @@ resources:
   - ../../../infrastructure
   - load-balancer.yaml
   - tailscale-oauth.sops.yaml
+  - alertmanager-smtp.sops.yaml
 patches:
   - patch: |-
       apiVersion: helm.toolkit.fluxcd.io/v2
