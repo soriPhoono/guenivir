@@ -8,5 +8,6 @@ resources:
   - cloudflare
   - gateway-api
   - metrics-server
+  - monitoring
   - tailscale
   - traefik

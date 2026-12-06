@@ -39,3 +39,22 @@ patches:
             # Development only. Talos's kubelets serve self-signed certificates unless
             # rotate-server-certificates and a CSR approver are set up.
             - --kubelet-insecure-tls
+  - patch: |-
+      apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      metadata:
+        name: victoria-metrics
+        namespace: monitoring
+      spec:
+        values:
+          vmsingle:
+            spec:
+              retentionPeriod: 14d
+  - patch: |-
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: grafana-dev
+    target:
+      kind: Ingress
+      name: grafana
+      namespace: monitoring
