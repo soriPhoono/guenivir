@@ -9,6 +9,7 @@ resources:
   - gateway-api
   - metrics-server
   - monitoring
+  - snapshot-controller
   - tailscale
   - traefik
   - volsync
