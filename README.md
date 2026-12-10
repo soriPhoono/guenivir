@@ -156,6 +156,11 @@ spec:
       daily: 7
       weekly: 4
       monthly: 6
+    # The app's user, so the backup can read its files.
+    moverSecurityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
 ```
 
 `copyMethod: Direct` reads the live volume, because local-path cannot take
@@ -181,6 +186,10 @@ spec:
     repository: example-restic
     destinationPVC: data
     copyMethod: Direct
+    moverSecurityContext: # the same as the ReplicationSource's
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
 ```
 
 Delete it once its status shows the restore finished, then scale the app up.
