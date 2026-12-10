@@ -131,7 +131,7 @@ metadata:
   namespace: example
 stringData:
   RESTIC_REPOSITORY: s3:https://s3.<region>.backblazeb2.com/guenivir-dev-backups/example/data
-  RESTIC_PASSWORD: <random, and kept outside the cluster too>
+  RESTIC_PASSWORD: <random, e.g. head -c 32 /dev/urandom | base64>
   AWS_ACCESS_KEY_ID: <B2 keyID>
   AWS_SECRET_ACCESS_KEY: <B2 applicationKey>
 ```
@@ -193,7 +193,9 @@ spec:
 ```
 
 Delete it once its status shows the restore finished, then scale the app up.
-Without the restic password, the backups cannot be read.
+The restic password lives only in the app's `*.sops.yaml`, so restoring after
+losing the cluster needs this repository and the cluster's age key. Without
+the password, the backups cannot be read.
 
 ## Networking
 
