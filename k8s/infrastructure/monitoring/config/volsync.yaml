@@ -1,0 +1,41 @@
+# The chart only creates a ServiceMonitor, and this cluster has no
+# ServiceMonitor CRD, so VolSync is scraped from here.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
+metadata:
+  name: volsync
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - volsync-system
+  selector:
+    matchLabels:
+      control-plane: volsync-controller
+  endpoints:
+    - port: https
+      path: /metrics
+      scheme: https
+      tlsConfig:
+        # The controller serves a self-signed certificate.
+        insecureSkipVerify: true
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: volsync
+  namespace: monitoring
+spec:
+  groups:
+    - name: volsync
+      rules:
+        # Set when a backup failed or missed its schedule.
+        - alert: VolSyncBackupOutOfSync
+          expr: max by (obj_namespace, obj_name) (volsync_volume_out_of_sync{role="source"}) == 1
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: Backup {{ $labels.obj_namespace }}/{{ $labels.obj_name }} is out of date
+            description: >-
+              Its last backup failed or missed its schedule. Run `kubectl -n {{ $labels.obj_namespace }} describe replicationsource {{ $labels.obj_name }}` and check the mover pod's logs.

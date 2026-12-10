@@ -111,6 +111,81 @@ are for a single worker and keep one copy of the data, so losing the disk loses
 every volume. With three or more workers, raise the mon count and the pool
 replica sizes.
 
+### Backing up a volume
+
+[VolSync](https://volsync.readthedocs.io) backs up volumes with restic to a
+private Backblaze B2 bucket, one per cluster, such as `guenivir-dev-backups`. Set
+the bucket's lifecycle to keep only the last version of each file. Otherwise
+B2 keeps, and bills for, everything restic deletes when it prunes. Give the
+cluster an application key limited to that bucket, with read and write access.
+
+Each volume gets its own restic repository, under `<namespace>/<pvc>` in the
+bucket. Put its secret in the app's namespace, in
+`k8s/clusters/<cluster_name>/apps/`:
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: example-restic
+  namespace: example
+stringData:
+  RESTIC_REPOSITORY: s3:https://s3.<region>.backblazeb2.com/guenivir-dev-backups/example/data
+  RESTIC_PASSWORD: <random, and kept outside the cluster too>
+  AWS_ACCESS_KEY_ID: <B2 keyID>
+  AWS_SECRET_ACCESS_KEY: <B2 applicationKey>
+```
+
+Next to the app, add a `ReplicationSource`:
+
+```yaml
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: example-data
+  namespace: example
+spec:
+  sourcePVC: data
+  trigger:
+    schedule: "17 3 * * *"
+  restic:
+    repository: example-restic
+    copyMethod: Direct
+    pruneIntervalDays: 14
+    retain:
+      daily: 7
+      weekly: 4
+      monthly: 6
+```
+
+`copyMethod: Direct` reads the live volume, because local-path cannot take
+snapshots. A database should be backed up from a dump instead, or stopped
+first. On `guenivir`, use `Snapshot` once Ceph's snapshot class is set up.
+
+If a backup fails or misses its schedule for an hour, the
+`VolSyncBackupOutOfSync` alert is emailed.
+
+To restore, scale the app down and apply a `ReplicationDestination` that writes
+into the volume:
+
+```yaml
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationDestination
+metadata:
+  name: example-data-restore
+  namespace: example
+spec:
+  trigger:
+    manual: restore-once
+  restic:
+    repository: example-restic
+    destinationPVC: data
+    copyMethod: Direct
+```
+
+Delete it once its status shows the restore finished, then scale the app up.
+Without the restic password, the backups cannot be read.
+
 ## Networking
 
 `cni = "cilium"` replaces Talos's default Flannel and kube-proxy with Cilium. Set
@@ -127,6 +202,9 @@ it when creating a cluster, not on a running one. Both clusters need it, because
    secrets there as `*.sops.yaml` files.
 3. Push. Flux applies it after the infrastructure is ready. If it is still not
    ready after 15 minutes, the `FluxResourceNotReady` alert is emailed.
+
+An app that keeps data also needs its volumes backed up, see
+[Backing up a volume](#backing-up-a-volume).
 
 ## Publishing apps
 
@@ -173,6 +251,8 @@ Otherwise the tunnel and its DNS records stay in Cloudflare.
 - In `k8s/clusters/guenivir/infrastructure/cloudflare-tunnel/tunnel/`, the
   `cloudflare-secrets` secret in the `cloudflare-operator-system` namespace,
   with the API token under `CLOUDFLARE_API_TOKEN`.
+- A B2 bucket and application key of its own for VolSync, and a
+  `VolumeSnapshotClass` for Ceph so backups can use `copyMethod: Snapshot`.
 - Signed kubelet certificates. Without them metrics-server can't read metrics.
 - A branch or tag of its own to follow. Both clusters follow `main`, so a change
   to `k8s/infrastructure/` would otherwise reach them at the same time.
