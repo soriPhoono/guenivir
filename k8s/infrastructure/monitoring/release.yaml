@@ -90,6 +90,8 @@ spec:
           url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/c2200acdf72dc3622fa45747147f51b01bbe3918/dashboards/k8s-system-api-server.json
         kubernetes-system-coredns:
           url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/c2200acdf72dc3622fa45747147f51b01bbe3918/dashboards/k8s-system-coredns.json
+        traefik:
+          url: https://raw.githubusercontent.com/traefik/traefik/v3.8.0/contrib/grafana/traefik-kubernetes.json
         node-exporter-full:
           url: https://raw.githubusercontent.com/rfmoz/grafana-dashboards/379822b9c49a10a3d42c3eec5ed8e6b24271c7bc/prometheus/node-exporter-full.json
         kube-prometheus:

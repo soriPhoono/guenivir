@@ -17,3 +17,15 @@ spec:
     - kind: ConfigMap
       name: cilium-values
       valuesKey: values.yaml
+  # Only here, not in values.yaml: OpenTofu installs from values.yaml before the
+  # monitoring namespace exists. Scraped from monitoring/config/cilium.yaml.
+  values:
+    prometheus:
+      enabled: true
+    dashboards:
+      enabled: true
+      namespace: monitoring
+    operator:
+      dashboards:
+        enabled: true
+        namespace: monitoring
