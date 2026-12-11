@@ -33,19 +33,24 @@ Enter the dev shell with `nix develop` or direnv, then set the credentials:
 ```sh
 export PROXMOX_VE_ENDPOINT='https://pve.example:8006/'
 export PROXMOX_VE_API_TOKEN='user@realm!token=secret'
-export TF_VAR_state_passphrase='at least 16 characters'
 ```
 
-The cluster's age key comes from SecretSpec, so create it first as described
-under [Secrets](#secrets).
+The cluster's age key and the state passphrase come from SecretSpec, so create
+the key first as described under [Secrets](#secrets), and the passphrase once
+per cluster:
 
-State is stored locally and encrypted with the passphrase. Back up both: the
-state holds the cluster's CA keys, and can't be read without the passphrase.
+```sh
+head -c 32 /dev/urandom | base64 | secretspec set TF_VAR_state_passphrase
+```
+
+State is stored locally in `terraform/terraform.tfstate` and encrypted with the
+passphrase. Back up both: the state holds the cluster's CA keys, and can't be
+read without the passphrase.
 
 ```sh
 cd terraform
 cp terraform.tfvars.example terraform.tfvars # then edit it
-tofu init
+secretspec run -- tofu init
 secretspec run -- tofu plan -out cluster.tfplan
 secretspec run -- tofu apply cluster.tfplan
 ```
@@ -53,8 +58,8 @@ secretspec run -- tofu apply cluster.tfplan
 Fetch the client credentials. Both files are gitignored:
 
 ```sh
-(umask 077 && tofu output -raw kubeconfig >../kubeconfig)
-(umask 077 && tofu output -raw talosconfig >../talosconfig)
+(umask 077 && secretspec run -- tofu output -raw kubeconfig >../kubeconfig)
+(umask 077 && secretspec run -- tofu output -raw talosconfig >../talosconfig)
 export KUBECONFIG="$PWD/../kubeconfig" TALOSCONFIG="$PWD/../talosconfig"
 kubectl get nodes
 kubectl -n flux-system get fluxinstance,kustomization
