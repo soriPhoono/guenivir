@@ -281,6 +281,10 @@ Otherwise the tunnel and its DNS records stay in Cloudflare.
   `k8s/clusters/guenivir/infrastructure/rook-ceph/`, and match
   `csi-drivers.yaml` to the `ceph-csi-operator` version the operator chart
   depends on.
+- **Monitoring:** change the chart tag in
+  `k8s/infrastructure/monitoring/source.yaml`. In `release.yaml`, move the
+  VictoriaMetrics and VictoriaLogs rule and dashboard URLs to the versions the
+  chart lists under `global.versions`, and check the Grafana plugin's version.
 - **Flux:** follows the latest 2.x release that Flux Operator supports.
 
 `tofu destroy` is blocked by `prevent_destroy` on the cluster secrets. Remove

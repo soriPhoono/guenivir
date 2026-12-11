@@ -1,4 +1,5 @@
-# VictoriaMetrics, Alertmanager, Grafana, node-exporter and kube-state-metrics.
+# VictoriaMetrics, VictoriaLogs, Alertmanager, Grafana, node-exporter and
+# kube-state-metrics.
 # Each cluster sets its own retention and alert receivers.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -32,8 +33,40 @@ spec:
         configSecret: alertmanager-config
         secrets:
           - alertmanager-smtp
+    # Pod logs. vlagent runs on every node, reads the logs from the node's disk
+    # and sends them to VictoriaLogs. Grafana reads them through the plugin below.
+    vlsingle:
+      enabled: true
+      spec:
+        retentionPeriod: 14d
+        # Keeps at least the last two days, even past this.
+        retentionMaxDiskSpaceUsageBytes: 5GiB
+        storage:
+          resources:
+            requests:
+              storage: 10Gi
+        resources:
+          requests:
+            memory: 128Mi
+          limits:
+            memory: 512Mi
+    vlagent:
+      enabled: true
+      spec:
+        tolerations:
+          - key: node-role.kubernetes.io/control-plane
+            operator: Exists
+            effect: NoSchedule
+        resources:
+          requests:
+            memory: 64Mi
+          limits:
+            memory: 256Mi
     grafana:
       fullnameOverride: grafana
+      # Downloaded from grafana.com when Grafana starts.
+      plugins:
+        - victoriametrics-logs-datasource@0.36.1
     # Talos binds the controller manager and scheduler to localhost and runs etcd
     # outside Kubernetes, so these cannot be scraped yet. Disabling them also
     # disables their alerts, which would otherwise report them as down.
@@ -44,8 +77,9 @@ spec:
     kubeEtcd:
       enabled: false
     # The chart downloads its rules and dashboards when it is deployed. These pin
-    # them, so they only change with this file: VictoriaMetrics and its operator to
-    # the releases this chart ships, the rest to a release or a commit.
+    # them, so they only change with this file: VictoriaMetrics, VictoriaLogs and
+    # the operator to the releases this chart ships, the rest to a release or a
+    # commit.
     defaultRules:
       sources:
         alertmanager:
@@ -66,6 +100,12 @@ spec:
           url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.157.0/deployment/docker/rules/alerts-vmalert.yml
         vmsingle:
           url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.157.0/deployment/docker/rules/alerts-single-node.yml
+        vlhealth:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/v1.55.0/deployment/docker/rules/alerts-health.yml
+        vlagent:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/v1.55.0/deployment/docker/rules/alerts-vlagent.yml
+        victorialogs:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/v1.55.0/deployment/docker/rules/alerts-vlogs.yml
         vmoperator:
           url: https://raw.githubusercontent.com/VictoriaMetrics/operator/v0.75.2/config/alerting/vmoperator-rules.yaml
     defaultDashboards:
@@ -78,6 +118,10 @@ spec:
           url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.157.0/dashboards/vmalert.json
         victoriametrics-operator:
           url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.157.0/dashboards/operator.json
+        victorialogs-single-node:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/v1.55.0/dashboards/victorialogs.json
+        victorialogs-vlagent:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/v1.55.0/dashboards/vlagent.json
         kubernetes-views-global:
           url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/c2200acdf72dc3622fa45747147f51b01bbe3918/dashboards/k8s-views-global.json
         kubernetes-views-namespaces:
