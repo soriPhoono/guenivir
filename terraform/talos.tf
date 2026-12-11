@@ -8,6 +8,15 @@ locals {
     { apiVersion = "v1alpha1", kind = "KubeFlannelCNIConfig", "$patch" = "delete" },
     { apiVersion = "v1alpha1", kind = "KubeProxyConfig", enabled = false },
   ]
+
+  # Serve the control plane's metrics on the node's address, so that vmagent can
+  # scrape them. The controller manager and scheduler still require a token;
+  # etcd's metrics port serves only metrics, over plain HTTP.
+  control_plane_metrics = [
+    { apiVersion = "v1alpha1", kind = "KubeControllerManagerConfig", extraArgs = { "bind-address" = "0.0.0.0" } },
+    { apiVersion = "v1alpha1", kind = "KubeSchedulerConfig", extraArgs = { "bind-address" = "0.0.0.0" } },
+    { cluster = { etcd = { extraArgs = { "listen-metrics-urls" = "http://0.0.0.0:2381" } } } },
+  ]
 }
 
 resource "talos_machine_secrets" "this" {
@@ -56,6 +65,8 @@ data "talos_machine_configuration" "node" {
     })
     ], [
     for patch in local.no_default_cni : yamlencode(patch) if each.value.role == "controlplane" && var.cni == "cilium"
+    ], [
+    for patch in local.control_plane_metrics : yamlencode(patch) if each.value.role == "controlplane"
   ])
 }
 
