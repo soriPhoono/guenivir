@@ -53,6 +53,9 @@ patches:
           vmsingle:
             spec:
               retentionPeriod: 14d
+          kubeEtcd:
+            endpoints:
+              - 192.168.122.50 # the control plane
   - patch: |-
       - op: replace
         path: /spec/tls/0/hosts/0

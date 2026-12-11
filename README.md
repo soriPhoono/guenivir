@@ -264,6 +264,9 @@ Otherwise the tunnel and its DNS records stay in Cloudflare.
   with the API token under `CLOUDFLARE_API_TOKEN`.
 - A B2 bucket and application key of its own for VolSync, and a
   `VolumeSnapshotClass` for Ceph so backups can use `copyMethod: Snapshot`.
+- The control plane's addresses under `kubeEtcd.endpoints` in the
+  `victoria-metrics` HelmRelease, as on `guenivir-dev`. etcd's metrics port,
+  2381, is plain HTTP on the node's address, so keep it off public networks.
 - Signed kubelet certificates. Without them metrics-server can't read metrics.
 - A branch or tag of its own to follow. Both clusters follow `main`, so a change
   to `k8s/infrastructure/` would otherwise reach them at the same time.
