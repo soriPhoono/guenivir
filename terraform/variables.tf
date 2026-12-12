@@ -40,7 +40,7 @@ variable "kubernetes_version" {
   description = "Kubernetes version to run. Changing it runs Talos's upgrade-k8s procedure."
   type        = string
   # renovate: datasource=github-releases depName=kubernetes/kubernetes
-  default = "v1.37.1"
+  default = "v1.37.4"
 }
 
 # --- Proxmox
