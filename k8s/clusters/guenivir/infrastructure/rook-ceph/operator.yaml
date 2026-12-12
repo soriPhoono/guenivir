@@ -17,7 +17,7 @@ spec:
   chart:
     spec:
       chart: rook-ceph
-      version: v1.21.3 # keep in step with cluster.yaml
+      version: v1.21.4 # keep in step with cluster.yaml
       sourceRef:
         kind: HelmRepository
         name: rook-release
