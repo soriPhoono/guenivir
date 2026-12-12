@@ -27,7 +27,7 @@ variable "talos_version" {
   description = "Talos version to run. Changing it upgrades the nodes in place."
   type        = string
   # renovate: datasource=github-releases depName=siderolabs/talos
-  default = "v1.14.7"
+  default = "v1.14.8"
 }
 
 variable "talos_config_contract" {
