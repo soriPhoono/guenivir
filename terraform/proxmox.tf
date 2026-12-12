@@ -2,7 +2,7 @@ locals {
   # Production is larger to leave room for Rook Ceph.
   node_sizes = {
     dev = {
-      controlplane = { cores = 2, memory_mb = 4096 }
+      controlplane = { cores = 2, memory_mb = 6144 }
       worker       = { cores = 4, memory_mb = 8192 }
     }
     prod = {
