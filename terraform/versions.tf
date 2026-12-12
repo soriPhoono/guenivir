@@ -20,6 +20,18 @@ terraform {
     }
   }
 
+  # State lives in Backblaze B2, through its S3 API. Each cluster's bucket, key
+  # and endpoint are in backends/<cluster_name>.s3.tfbackend, passed to tofu init
+  # with -backend-config. B2 rejects the conditional writes that use_lockfile
+  # relies on, so state is not locked: run one apply at a time.
+  backend "s3" {
+    skip_credentials_validation = true
+    skip_region_validation      = true
+    skip_requesting_account_id  = true
+    skip_metadata_api_check     = true
+    skip_s3_checksum            = true
+  }
+
   # State holds the Talos and Kubernetes CA keys, so it is never written in
   # plaintext. Losing the passphrase means losing the state.
   encryption {

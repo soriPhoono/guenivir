@@ -43,14 +43,26 @@ per cluster:
 head -c 32 /dev/urandom | base64 | secretspec set TF_VAR_state_passphrase
 ```
 
-State is stored locally in `terraform/terraform.tfstate` and encrypted with the
-passphrase. Back up both: the state holds the cluster's CA keys, and can't be
-read without the passphrase.
+State is kept in a private Backblaze B2 bucket, through its S3 API, and
+encrypted with the passphrase before it leaves your machine. It holds the
+cluster's CA keys and can't be read without the passphrase, so back the
+passphrase up. Each cluster's bucket and key are in
+`terraform/backends/<cluster_name>.s3.tfbackend`. Create the bucket with
+"Keep all versions" so earlier states can be restored, and an application key
+with read and write access to that bucket only, then store the key:
+
+```sh
+secretspec set AWS_ACCESS_KEY_ID     # the B2 keyID
+secretspec set AWS_SECRET_ACCESS_KEY # the B2 applicationKey
+```
+
+B2 doesn't support the conditional writes OpenTofu's state locking needs, so
+the state is not locked. Don't run two applies at once.
 
 ```sh
 cd terraform
 cp terraform.tfvars.example terraform.tfvars # then edit it
-secretspec run -- tofu init
+secretspec run -- tofu init -backend-config=backends/guenivir-dev.s3.tfbackend
 secretspec run -- tofu plan -out cluster.tfplan
 secretspec run -- tofu apply cluster.tfplan
 ```
@@ -268,6 +280,9 @@ Otherwise the tunnel and its DNS records stay in Cloudflare.
 - In `k8s/clusters/guenivir/infrastructure/cloudflare-tunnel/tunnel/`, the
   `cloudflare-secrets` secret in the `cloudflare-operator-system` namespace,
   with the API token under `CLOUDFLARE_API_TOKEN`.
+- `terraform/backends/guenivir.s3.tfbackend`, with its own state key. Switch
+  between clusters with `tofu init -reconfigure -backend-config=...`, and
+  check which one is active before applying.
 - A B2 bucket and application key of its own for VolSync, and a
   `VolumeSnapshotClass` for Ceph so backups can use `copyMethod: Snapshot`.
 - The control plane's addresses under `kubeEtcd.endpoints` in the
