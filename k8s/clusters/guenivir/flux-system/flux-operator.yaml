@@ -21,7 +21,7 @@ spec:
           mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
           operation: copy
         ref:
-          tag: 0.64.0 # also read by terraform/flux.tf
+          tag: 0.65.0 # also read by terraform/flux.tf
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
       metadata:
