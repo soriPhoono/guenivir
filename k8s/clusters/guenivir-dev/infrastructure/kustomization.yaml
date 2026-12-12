@@ -64,3 +64,11 @@ patches:
       kind: Ingress
       name: grafana
       namespace: monitoring
+  - patch: |-
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: flux-dev
+    target:
+      kind: Ingress
+      name: flux-web
+      namespace: flux-system

@@ -6,6 +6,7 @@ resources:
   - cert-manager
   - cilium
   - cloudflare
+  - flux-web
   - gateway-api
   - metrics-server
   - monitoring
