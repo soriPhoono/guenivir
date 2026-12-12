@@ -43,7 +43,7 @@ resource "kubernetes_namespace_v1" "flux_bootstrap" {
 # Installs Flux Operator and the FluxInstance once, then leaves both to Flux.
 module "flux_operator_bootstrap" {
   source     = "controlplaneio-fluxcd/flux-operator-bootstrap/kubernetes"
-  version    = "0.10.0"
+  version    = "0.11.0"
   depends_on = [data.talos_cluster_health.this, kubernetes_namespace_v1.flux_bootstrap]
 
   revision                   = var.flux_bootstrap_revision
