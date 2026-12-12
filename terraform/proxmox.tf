@@ -3,7 +3,7 @@ locals {
   node_sizes = {
     dev = {
       controlplane = { cores = 2, memory_mb = 6144 }
-      worker       = { cores = 4, memory_mb = 8192 }
+      worker       = { cores = 4, memory_mb = 6144 }
     }
     prod = {
       controlplane = { cores = 4, memory_mb = 8192 }

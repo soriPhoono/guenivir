@@ -73,7 +73,7 @@ nodes. To size one node differently, set its `cores` or `memory_mb` in
 
 | Profile        | Environment | Control plane | Worker         |
 | -------------- | ----------- | ------------- | -------------- |
-| `guenivir-dev` | `dev`       | 2 cores, 6 GB | 4 cores, 8 GB  |
+| `guenivir-dev` | `dev`       | 2 cores, 6 GB | 4 cores, 6 GB  |
 | `guenivir`     | `prod`      | 4 cores, 8 GB | 8 cores, 16 GB |
 
 ## Secrets
@@ -104,9 +104,10 @@ secretspec run -- sops k8s/clusters/guenivir-dev/example/secret.sops.yaml
 ## Storage
 
 `guenivir-dev` uses local-path-provisioner, with `local-path` as the default
-storage class. Volumes are directories on one worker's system disk, created by
+storage class. Volumes are directories on a worker's system disk, created by
 `worker_directory_volumes = ["local-path-provisioner"]`. They are not replicated
-and have no enforced size.
+and have no enforced size. A volume stays on the worker where its pod first
+started, so the pod can only run there afterwards.
 
 `guenivir` uses Rook, which runs Ceph on the workers that set `ceph_disk_gb`.
 That adds an empty second disk to the VM. `ceph-block` is the default storage class.
