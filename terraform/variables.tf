@@ -26,7 +26,8 @@ variable "cluster_name" {
 variable "talos_version" {
   description = "Talos version to run. Changing it upgrades the nodes in place."
   type        = string
-  default     = "v1.14.7"
+  # renovate: datasource=github-releases depName=siderolabs/talos
+  default = "v1.14.7"
 }
 
 variable "talos_config_contract" {
@@ -38,7 +39,8 @@ variable "talos_config_contract" {
 variable "kubernetes_version" {
   description = "Kubernetes version to run. Changing it runs Talos's upgrade-k8s procedure."
   type        = string
-  default     = "v1.37.1"
+  # renovate: datasource=github-releases depName=kubernetes/kubernetes
+  default = "v1.37.1"
 }
 
 # --- Proxmox

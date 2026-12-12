@@ -1,0 +1,105 @@
+// Renovate opens a pull request for each version pin that falls behind.
+// Nothing merges by itself: Flux deploys whatever lands on main, and Talos
+// and Kubernetes upgrades only happen when OpenTofu is applied.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended", ":semanticCommits"],
+  timezone: "Etc/UTC",
+
+  // Every YAML file under k8s/ is a Flux or Kubernetes manifest.
+  flux: {
+    managerFilePatterns: ["/^k8s/.+\\.yaml$/"],
+  },
+  kubernetes: {
+    managerFilePatterns: ["/^k8s/.+\\.yaml$/"],
+  },
+
+  customManagers: [
+    {
+      // The Flux Operator chart sits inside a ResourceSet, which the flux
+      // manager does not read. terraform/flux.tf reads the same tag.
+      customType: "regex",
+      description: "Flux Operator chart in its ResourceSet",
+      managerFilePatterns: [
+        "/^k8s/clusters/[^/]+/flux-system/flux-operator\\.yaml$/",
+      ],
+      matchStrings: [
+        "url: oci://(?<depName>\\S+)\\n(?:.*\\n)*?\\s+tag: (?<currentValue>\\S+)",
+      ],
+      datasourceTemplate: "docker",
+    },
+    {
+      // Rule files, dashboards and manifests fetched by tag from GitHub.
+      // Pins to a commit SHA are left alone.
+      customType: "regex",
+      description: "Files fetched from raw.githubusercontent.com by tag",
+      managerFilePatterns: ["/^k8s/.+\\.yaml$/"],
+      matchStrings: [
+        "https://raw\\.githubusercontent\\.com/(?<depName>[^/]+/[^/]+)/(?<currentValue>v\\d[^/]*)/",
+      ],
+      datasourceTemplate: "github-tags",
+    },
+    {
+      customType: "regex",
+      description: "Manifests downloaded from GitHub releases",
+      managerFilePatterns: ["/^k8s/.+\\.yaml$/"],
+      matchStrings: [
+        "https://github\\.com/(?<depName>[^/]+/[^/]+)/releases/download/(?<currentValue>v[^/]+)/",
+      ],
+      datasourceTemplate: "github-releases",
+    },
+    {
+      customType: "regex",
+      description: "Versions marked with a renovate comment in OpenTofu",
+      managerFilePatterns: ["/^terraform/.+\\.tf$/"],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*\\w+\\s*=\\s*"(?<currentValue>[^"]+)"',
+      ],
+    },
+  ],
+
+  packageRules: [
+    {
+      description: "The lock file uses the OpenTofu registry",
+      matchDatasources: ["terraform-provider", "terraform-module"],
+      registryUrls: ["https://registry.opentofu.org"],
+    },
+    {
+      description: "required_version is OpenTofu's, not HashiCorp Terraform's",
+      matchManagers: ["terraform"],
+      matchDepTypes: ["required_version"],
+      enabled: false,
+    },
+    {
+      description: "Rule and dashboard pins in the monitoring release follow the chart",
+      matchPackageNames: [
+        "ghcr.io/victoriametrics/helm-charts/victoria-metrics-k8s-stack",
+        "VictoriaMetrics/VictoriaMetrics",
+        "VictoriaMetrics/VictoriaLogs",
+        "VictoriaMetrics/operator",
+      ],
+      groupName: "VictoriaMetrics stack",
+      prBodyNotes: [
+        "Match the rule and dashboard pins in `k8s/infrastructure/monitoring/release.yaml` to the app versions the chart ships.",
+      ],
+    },
+    {
+      description: "The Traefik dashboard follows the chart's Traefik version",
+      matchPackageNames: ["ghcr.io/traefik/helm/traefik", "traefik/traefik"],
+      groupName: "Traefik",
+    },
+    {
+      description: "The Rook operator and cluster charts move together",
+      matchPackageNames: ["rook-ceph", "rook-ceph-cluster"],
+      groupName: "Rook Ceph",
+    },
+    {
+      description: "Talos and Kubernetes upgrades run through OpenTofu, one step at a time",
+      matchPackageNames: ["siderolabs/talos", "kubernetes/kubernetes"],
+      separateMinorPatch: true,
+      prBodyNotes: [
+        "Merging changes nothing by itself. Apply with OpenTofu, and check that this Talos release supports the Kubernetes version.",
+      ],
+    },
+  ],
+}
