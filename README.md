@@ -280,7 +280,7 @@ Otherwise the tunnel and its DNS records stay in Cloudflare.
 - In `k8s/clusters/guenivir/infrastructure/cloudflare-tunnel/tunnel/`, the
   `cloudflare-secrets` secret in the `cloudflare-operator-system` namespace,
   with the API token under `CLOUDFLARE_API_TOKEN`.
-- `terraform/backends/guenivir.s3.tfbackend`, with its own state key. Switch
+- `terraform/backends/guenivir.s3.tfbackend`, with a state bucket of its own. Switch
   between clusters with `tofu init -reconfigure -backend-config=...`, and
   check which one is active before applying.
 - A B2 bucket and application key of its own for VolSync, and a

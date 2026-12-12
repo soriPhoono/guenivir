@@ -1,5 +1,5 @@
 # guenivir-dev's state. Use with: tofu init -backend-config=backends/guenivir-dev.s3.tfbackend
-bucket    = "guenivir-tfstate"
-key       = "guenivir-dev/terraform.tfstate"
+bucket    = "guenivir-dev-tfstate"
+key       = "terraform.tfstate"
 region    = "us-east-005"
 endpoints = { s3 = "https://s3.us-east-005.backblazeb2.com" }
