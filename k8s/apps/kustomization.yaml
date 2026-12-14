@@ -1,4 +1,5 @@
 # Apps both clusters run, one directory each. Add an app's directory here.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-resources: []
+resources:
+  - openclaw

@@ -1,0 +1,29 @@
+{
+  "gateway": {
+    "mode": "local",
+    "bind": "lan",
+    "port": 18789,
+    "publicOrigin": "${OPENCLAW_PUBLIC_ORIGIN}",
+    "auth": {
+      "mode": "token",
+      "allowTailscale": false
+    },
+    "controlUi": {
+      "enabled": true
+    }
+  },
+  "agents": {
+    "defaults": {
+      "workspace": "~/.openclaw/workspace",
+      "model": { "primary": "openrouter/auto" }
+    },
+    "entries": {
+      "default": {
+        "name": "Factory",
+        "workspace": "~/.openclaw/workspace"
+      }
+    }
+  },
+  "update": { "checkOnStart": false },
+  "cron": { "enabled": false }
+}

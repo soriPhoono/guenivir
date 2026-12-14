@@ -1,0 +1,24 @@
+# OpenClaw, an agent gateway used as a software factory: agents clone the repos
+# its GitHub token allows, work on branches and open pull requests. Based on
+# upstream's scripts/k8s/manifests. Each cluster supplies the openclaw-secrets
+# Secret and the Ingress hostname.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: openclaw
+resources:
+  - namespace.yaml
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - network-policy.yaml
+configMapGenerator:
+  # Seeds the volume on first boot only. Afterwards the copy on the volume is
+  # the source of truth, so changes made in the Control UI survive restarts;
+  # see the README to reseed it after editing these files.
+  - name: openclaw-config
+    files:
+      - openclaw.json
+      - AGENTS.md
+generatorOptions:
+  disableNameSuffixHash: true

@@ -235,6 +235,46 @@ it when creating a cluster, not on a running one. Both clusters need it, because
 An app that keeps data also needs its volumes backed up, see
 [Backing up a volume](#backing-up-a-volume).
 
+Close each app's namespace with NetworkPolicies, as `k8s/apps/openclaw/`
+does: deny everything, then allow only what the app needs, such as traffic
+from the `tailscale` namespace to its port, and DNS. Cilium enforces them.
+
+### OpenClaw
+
+`k8s/apps/openclaw/` runs [OpenClaw](https://docs.openclaw.ai) as a software
+factory: its agents clone the repositories its GitHub token allows, work on
+branches and open pull requests. Its Control UI is at `openclaw-dev` on the
+tailnet. Each cluster needs an `openclaw-secrets` Secret in the `openclaw`
+namespace, in `k8s/clusters/<cluster_name>/apps/openclaw-secrets.sops.yaml`:
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: openclaw-secrets
+  namespace: openclaw
+stringData:
+  OPENCLAW_GATEWAY_TOKEN: <openssl rand -hex 32>
+  OPENCLAW_PUBLIC_ORIGIN: https://openclaw-dev.<tailnet>.ts.net
+  OPENROUTER_API_KEY: <OpenRouter key>
+  GITHUB_TOKEN: <fine-grained token>
+```
+
+The GitHub token is fine-grained, limited to the chosen repositories, with
+Contents and Pull requests set to read and write.
+
+`openclaw.json` and `AGENTS.md` only seed the volume on first start. After
+that, the copies on the volume are what OpenClaw uses, so changes made in the
+Control UI survive restarts. To reseed one after editing it here:
+
+```sh
+kubectl -n openclaw exec deploy/openclaw -- rm /home/node/.openclaw/openclaw.json
+kubectl -n openclaw rollout restart deploy/openclaw
+```
+
+The pod can reach the internet but no private address ranges, so agents can't
+reach the cluster, the node network or the tailnet.
+
 ## Publishing apps
 
 A private app gets an Ingress with the class `tailscale`. This is the only way to
