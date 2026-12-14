@@ -12,6 +12,7 @@ resources:
   - service.yaml
   - ingress.yaml
   - network-policy.yaml
+  - backup.yaml
 configMapGenerator:
   # Seeds the volume on first boot only. Afterwards the copy on the volume is
   # the source of truth, so changes made in the Control UI survive restarts;
@@ -20,5 +21,10 @@ configMapGenerator:
     files:
       - openclaw.json
       - AGENTS.md
+  # The GitHub App token sidecar and the helper agents call for a token.
+  - name: openclaw-github-app
+    files:
+      - github-app/token-server.mjs
+      - github-app/github-token
 generatorOptions:
   disableNameSuffixHash: true

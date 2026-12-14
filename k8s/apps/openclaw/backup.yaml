@@ -1,0 +1,30 @@
+# Nightly restic backup of the state volume to the cluster's B2 bucket, see
+# "Backing up a volume" in the README. Each cluster supplies openclaw-restic.
+# Direct copies the live volume, so the SQLite state may need its own
+# recovery after a restore; the schedule is chosen for when the factory idles.
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: openclaw-home
+  namespace: openclaw
+spec:
+  sourcePVC: openclaw-home
+  trigger:
+    schedule: "17 3 * * *"
+  restic:
+    repository: openclaw-restic
+    copyMethod: Direct
+    pruneIntervalDays: 14
+    retain:
+      daily: 7
+      weekly: 4
+      monthly: 6
+    # OpenClaw's user, so the mover can read its files; non-root with a
+    # seccomp profile, as the namespace's restricted policy requires.
+    moverSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      seccompProfile:
+        type: RuntimeDefault

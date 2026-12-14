@@ -242,10 +242,11 @@ from the `tailscale` namespace to its port, and DNS. Cilium enforces them.
 ### OpenClaw
 
 `k8s/apps/openclaw/` runs [OpenClaw](https://docs.openclaw.ai) as a software
-factory: its agents clone the repositories its GitHub token allows, work on
-branches and open pull requests. Its Control UI is at `openclaw-dev` on the
-tailnet. Each cluster needs an `openclaw-secrets` Secret in the `openclaw`
-namespace, in `k8s/clusters/<cluster_name>/apps/openclaw-secrets.sops.yaml`:
+factory: its agents clone the repositories its GitHub App is installed on, work
+on branches and open pull requests as the App's bot. Its Control UI is at
+`openclaw-dev` on the tailnet. Each cluster needs an `openclaw-secrets` Secret
+in the `openclaw` namespace, in
+`k8s/clusters/<cluster_name>/apps/openclaw-secrets.sops.yaml`:
 
 ```yaml
 apiVersion: v1
@@ -257,11 +258,39 @@ stringData:
   OPENCLAW_GATEWAY_TOKEN: <openssl rand -hex 32>
   OPENCLAW_PUBLIC_ORIGIN: https://openclaw-dev.<tailnet>.ts.net
   OPENROUTER_API_KEY: <OpenRouter key>
-  GITHUB_TOKEN: <fine-grained token>
 ```
 
-The GitHub token is fine-grained, limited to the chosen repositories, with
-Contents and Pull requests set to read and write.
+The agents act on GitHub as a GitHub App. Create one under your account's
+developer settings with no webhook, Contents and Pull requests set to read and
+write, and installation limited to your account. Install it on the
+repositories the factory may work on, and generate a private key. Its bot's
+email is `<bot user id>+<app slug>[bot]@users.noreply.github.com`, where the id
+comes from `https://api.github.com/users/<app slug>[bot]`. Then add a second
+Secret, `openclaw-github-app.sops.yaml`:
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: openclaw-github-app
+  namespace: openclaw
+stringData:
+  GITHUB_APP_ID: "<App ID>"
+  GITHUB_APP_INSTALLATION_ID: "<installation ID, from the installation's URL>"
+  GIT_BOT_NAME: <app slug>[bot]
+  GIT_BOT_EMAIL: <bot user id>+<app slug>[bot]@users.noreply.github.com
+  private-key.pem: |
+    -----BEGIN RSA PRIVATE KEY-----
+    ...
+```
+
+Only the `token-server` sidecar mounts the private key. It serves installation
+tokens, which expire within the hour, on `127.0.0.1:18790` inside the pod;
+`git` and the agents fetch them with `github-token`, so the agents' shell
+never sees the key. Its volume is backed up nightly by VolSync, which needs an
+`openclaw-restic.sops.yaml` as described in
+[Backing up a volume](#backing-up-a-volume), with the repository
+`openclaw/openclaw-home`.
 
 `openclaw.json` and `AGENTS.md` only seed the volume on first start. After
 that, the copies on the volume are what OpenClaw uses, so changes made in the

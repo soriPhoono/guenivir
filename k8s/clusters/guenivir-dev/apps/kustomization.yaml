@@ -5,6 +5,8 @@ kind: Kustomization
 resources:
   - ../../../apps
   - openclaw-secrets.sops.yaml
+  - openclaw-restic.sops.yaml
+  - openclaw-github-app.sops.yaml
 patches:
   - patch: |-
       - op: replace
