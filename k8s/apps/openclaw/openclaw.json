@@ -4,6 +4,7 @@
     "bind": "lan",
     "port": 18789,
     "publicOrigin": "${OPENCLAW_PUBLIC_ORIGIN}",
+    "trustedProxies": ["10.244.0.0/16"],
     "auth": {
       "mode": "token",
       "allowTailscale": false

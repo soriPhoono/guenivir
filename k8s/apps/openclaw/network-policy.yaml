@@ -2,6 +2,10 @@
 # only the Tailscale proxy for the Control UI. Out: DNS, and the public
 # internet for model providers, GitHub and package registries, but no private
 # ranges, so nothing in the cluster, the node network or the tailnet.
+#
+# openclaw.json trusts the whole pod network (10.244.0.0/16) as a reverse proxy,
+# because the Tailscale proxy's pod address changes. That is only safe while
+# allow-tailscale-proxy is the only way in: keep the two in step.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

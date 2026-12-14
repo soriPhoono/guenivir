@@ -166,6 +166,9 @@ spec:
               drop:
                 - ALL
           volumeMounts:
+            # A writable home for caches (npm, pip, git) under the read-only root.
+            - name: home
+              mountPath: /home/node
             - name: openclaw-home
               mountPath: /home/node/.openclaw
             - name: tmp-volume
@@ -178,5 +181,8 @@ spec:
         - name: config
           configMap:
             name: openclaw-config
+        - name: home
+          emptyDir:
+            sizeLimit: 4Gi
         - name: tmp-volume
           emptyDir: {}
