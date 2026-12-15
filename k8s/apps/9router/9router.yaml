@@ -62,8 +62,10 @@ spec:
             # The dashboard is only reached over HTTPS, through Tailscale.
             - name: AUTH_COOKIE_SECURE
               value: "true"
+            # The Headroom sidecar below. Its /v1/compress only answers
+            # loopback callers, so it can't be a separate Service.
             - name: HEADROOM_URL
-              value: http://headroom:8787
+              value: http://127.0.0.1:8787
             # 9router's defaults for these are public strings, which would let
             # anyone forge its API keys or sessions.
             - name: JWT_SECRET
@@ -115,10 +117,69 @@ spec:
               mountPath: /tmp
             - name: next-cache
               mountPath: /app/.next/cache
+        # Headroom compresses tool output, JSON and code before 9router
+        # forwards a request; 9router fails open if it is down. It listens on
+        # loopback only, so nothing outside this pod can reach it. Offline
+        # mode (an air gap inside Headroom since 0.40) keeps it from making
+        # outbound connections, although the pod has internet egress for
+        # 9router. The code image adds code-aware compression; the slim
+        # images can't run the proxy. Images moved to headroomlabs-ai in 2026;
+        # the old chopratejas name stopped receiving them in June.
+        - name: headroom
+          image: ghcr.io/headroomlabs-ai/headroom:0.46.0-code-nonroot@sha256:d424ead86d2fbf82a2d3909c76102bbadd1279757bbb05292ca1015f256aa41c
+          args:
+            - --host
+            - 127.0.0.1
+            - --port
+            - "8787"
+          env:
+            - name: HEADROOM_TELEMETRY
+              value: "off"
+            - name: HEADROOM_UPDATE_CHECK
+              value: "off"
+            - name: HEADROOM_OFFLINE
+              value: "1"
+            - name: HOME
+              value: /home/nonroot
+          # Idles at about 125-300 Mi; compression grows with request size.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              memory: 768Mi
+          # Probes run inside the container: kubelet's TCP and HTTP probes
+          # connect to the pod IP, which a loopback-only server doesn't serve.
+          readinessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/livez', timeout=4)"
+            periodSeconds: 15
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            # Headroom keeps compressed originals here so they can be
+            # retrieved; losing them on restart only costs that.
+            - name: headroom-home
+              mountPath: /home/nonroot
+            - name: headroom-tmp
+              mountPath: /tmp
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: 9router-data
+        - name: headroom-home
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: headroom-tmp
+          emptyDir: {}
         - name: tmp
           emptyDir: {}
         - name: next-cache

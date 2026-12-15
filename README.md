@@ -335,9 +335,11 @@ around each turn.
 OpenAI-compatible router in front of the model providers and subscriptions
 configured in its dashboard, at `9router-dev` on the tailnet. Inside the
 cluster its API is `http://api.9router.svc:20128/v1`, and every call needs one
-of its API keys. [Headroom](https://github.com/chopratejas/headroom) compresses
-requests on the way; enable it in the dashboard under Endpoint, Token Saver,
-with `http://headroom:8787`. Each cluster needs a `9router-secrets` Secret in
+of its API keys. [Headroom](https://github.com/headroomlabs-ai/headroom), a
+sidecar in the same pod, compresses requests on the way; enable it in the
+dashboard under Endpoint, Token Saver, with `http://127.0.0.1:8787`. Its
+compression endpoint only answers callers on loopback, which is why it can't run
+as a separate Service. Each cluster needs a `9router-secrets` Secret in
 the `9router` namespace:
 
 ```yaml

@@ -1,7 +1,7 @@
 # On top of the app baseline (closed namespace, DNS, internet for pods that
-# opt in): 9router opts into the internet for its providers and may reach
-# Headroom; it admits the Tailscale proxy (dashboard) and OpenClaw (API).
-# Headroom doesn't opt in, so it reaches nothing, and admits only 9router.
+# opt in): 9router opts into the internet for its providers, and admits the
+# Tailscale proxy (dashboard) and OpenClaw (API). Its Headroom sidecar listens
+# on loopback, so no policy reaches it.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -26,46 +26,4 @@ spec:
               app.kubernetes.io/name: openclaw
       ports:
         - port: 20128
-          protocol: TCP
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: 9router-to-headroom
-  namespace: 9router
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: 9router
-  policyTypes:
-    - Egress
-  egress:
-    - to:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: headroom
-      ports:
-        - port: 8787
-          protocol: TCP
----
-# headroom.yaml allows Headroom an unauthenticated bind because of this policy:
-# keep it admitting 9router only.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: headroom-in
-  namespace: 9router
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: headroom
-  policyTypes:
-    - Ingress
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: 9router
-      ports:
-        - port: 8787
           protocol: TCP
