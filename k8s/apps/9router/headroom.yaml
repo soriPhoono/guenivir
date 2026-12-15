@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: headroom
-          image: ghcr.io/chopratejas/headroom:0.6.7-code-nonroot@sha256:2b227f950c566ecd23df5e30c8c685b381459554c33eff8f9883661582d5d461
+          image: ghcr.io/chopratejas/headroom:0.27.0-code-nonroot@sha256:a642ad983f35651272a5817f46b287132bad871cbbf0227bc65c8c825ab494e0
           ports:
             - name: http
               containerPort: 8787
