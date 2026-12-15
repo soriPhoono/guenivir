@@ -42,12 +42,14 @@ spec:
               value: "1"
             - name: HOME
               value: /home/nonroot
+          # Idles at about 125 Mi; compression grows with request size, so
+          # the limit leaves room. Revisit once real traffic flows.
           resources:
             requests:
               cpu: 50m
-              memory: 256Mi
+              memory: 192Mi
             limits:
-              memory: 1Gi
+              memory: 768Mi
           readinessProbe:
             tcpSocket:
               port: http
