@@ -18,7 +18,9 @@ patches:
         name: local-path
         annotations:
           storageclass.kubernetes.io/is-default-class: "true"
-  # The Talos user volume created by worker_directory_volumes.
+  # The Talos user volume created by worker_directory_volumes. Volumes are
+  # created world-writable, as upstream does, but with the sticky bit: apps
+  # that check their state directory, such as OpenClaw, refuse one without it.
   - patch: |-
       apiVersion: v1
       kind: ConfigMap
@@ -26,6 +28,10 @@ patches:
         name: local-path-config
         namespace: local-path-storage
       data:
+        setup: |-
+          #!/bin/sh
+          set -eu
+          mkdir -m 1777 -p "$VOL_DIR"
         config.json: |-
           {
             "nodePathMap": [
