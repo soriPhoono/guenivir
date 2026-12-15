@@ -64,7 +64,7 @@ spec:
               mountPath: /tmp-volume
       containers:
         - name: gateway
-          image: ghcr.io/openclaw/openclaw:2026.12.11-slim
+          image: ghcr.io/openclaw/openclaw:2026.12.12-slim
           # tini as PID 1 reaps the processes that CLI commands and agent
           # tools leave behind. Without it, `openclaw` commands run in the pod
           # leave zombies and orphaned workers, and later ones can hang.
@@ -197,7 +197,7 @@ spec:
         # Holds the GitHub App's private key and hands the gateway short-lived
         # installation tokens on 127.0.0.1:18790. The gateway never mounts the key.
         - name: token-server
-          image: ghcr.io/openclaw/openclaw:2026.12.11-slim
+          image: ghcr.io/openclaw/openclaw:2026.12.12-slim
           command:
             - node
             - /opt/foundry/token-server.mjs
