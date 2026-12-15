@@ -161,9 +161,11 @@ spec:
             requests:
               cpu: 250m
               memory: 1Gi
+            # The gateway with plugins loaded reaches its own memory-pressure
+            # warning at about 2.4 Gi, counting page cache.
             limits:
               cpu: "2"
-              memory: 3Gi
+              memory: 4Gi
           # The probes check the JSON body, not just the status: the Control UI
           # answers unknown paths with 200.
           startupProbe:
