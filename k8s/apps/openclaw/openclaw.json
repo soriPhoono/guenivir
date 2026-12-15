@@ -16,12 +16,39 @@
   "agents": {
     "defaults": {
       "workspace": "~/.openclaw/workspace",
-      "model": { "primary": "openrouter/auto" }
+      "model": { "primary": "9router/factory-coding" }
     },
     "entries": {
       "default": {
         "name": "Factory",
         "workspace": "~/.openclaw/workspace"
+      }
+    }
+  },
+  "models": {
+    "providers": {
+      "9router": {
+        "name": "9router",
+        "baseUrl": "http://api.9router.svc:20128/v1",
+        "apiKey": "${NINEROUTER_API_KEY}",
+        "api": "openai-completions",
+        "timeoutSeconds": 600,
+        "models": [
+          {
+            "id": "factory-coding",
+            "name": "Factory coding (9router combo)",
+            "reasoning": true,
+            "input": ["text", "image"],
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            },
+            "contextWindow": 272000,
+            "maxTokens": 128000
+          }
+        ]
       }
     }
   },
