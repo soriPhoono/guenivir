@@ -43,6 +43,9 @@ spec:
               [ -f /home/node/.openclaw/workspace/AGENTS.md ] || cp /config/AGENTS.md /home/node/.openclaw/workspace/AGENTS.md
               # A sticky, owned /tmp, as the gateway's filesystem checks require.
               mkdir -p /tmp-volume/gateway-tmp && chmod 1777 /tmp-volume/gateway-tmp
+              # A private home: emptyDir roots are world-writable, which the
+              # gateway refuses for $HOME.
+              mkdir -p /home-volume/node && chmod 0700 /home-volume/node
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -62,6 +65,8 @@ spec:
               mountPath: /config
             - name: tmp-volume
               mountPath: /tmp-volume
+            - name: home
+              mountPath: /home-volume
       containers:
         - name: gateway
           image: ghcr.io/openclaw/openclaw:2026.12.11-slim
@@ -186,9 +191,11 @@ spec:
             - name: github-app-scripts
               mountPath: /opt/foundry/bin/github-token
               subPath: github-token
-            # A writable home for caches (npm, pip, git) under the read-only root.
+            # A writable, private home for caches (npm, pip, git) under the
+            # read-only root.
             - name: home
               mountPath: /home/node
+              subPath: node
             - name: openclaw-home
               mountPath: /home/node/.openclaw
             - name: tmp-volume
