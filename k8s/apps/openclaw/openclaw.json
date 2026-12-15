@@ -52,6 +52,22 @@
       }
     }
   },
+  "plugins": {
+    "slots": { "memory": "openclaw-mem0" },
+    "entries": {
+      "openclaw-mem0": {
+        "enabled": true,
+        "hooks": { "allowConversationAccess": true },
+        "config": {
+          "mode": "platform",
+          "apiKey": "${MEM0_API_KEY}",
+          "userId": "openclaw-foundry",
+          "autoRecall": true,
+          "autoCapture": true
+        }
+      }
+    }
+  },
   "update": { "checkOnStart": false },
   "cron": { "enabled": false }
 }

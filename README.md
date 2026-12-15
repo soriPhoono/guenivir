@@ -304,6 +304,20 @@ kubectl -n openclaw rollout restart deploy/openclaw
 The pod can reach the internet but no private address ranges, so agents can't
 reach the cluster, the node network or the tailnet.
 
+Agents remember through the `openclaw-mem0` plugin, in Mem0's platform mode
+under the user `openclaw-foundry`, with a `MEM0_API_KEY` in
+`openclaw-secrets`. `openclaw.json` configures it, but a fresh volume has to
+install it once from the official npm package, which carries build provenance:
+
+```sh
+kubectl -n openclaw exec deploy/openclaw -- node /app/dist/index.js \
+  plugins install npm:@mem0/openclaw-mem0@1.2.1 --force --pin
+```
+
+Then restart the pod. Its config grants it conversation access, which
+OpenClaw requires before a third-party plugin may recall or capture memories
+around each turn.
+
 ### 9router
 
 `k8s/apps/9router/` runs [9router](https://github.com/decolua/9router), an
