@@ -4,6 +4,8 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../../apps
+  - 9router-secrets.sops.yaml
+  - 9router-restic.sops.yaml
   - openclaw-secrets.sops.yaml
   - openclaw-restic.sops.yaml
   - openclaw-github-app.sops.yaml
@@ -16,3 +18,11 @@ patches:
       kind: Ingress
       name: openclaw
       namespace: openclaw
+  - patch: |-
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: 9router-dev
+    target:
+      kind: Ingress
+      name: dashboard
+      namespace: 9router

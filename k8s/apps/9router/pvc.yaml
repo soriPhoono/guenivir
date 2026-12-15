@@ -1,0 +1,13 @@
+# 9router's SQLite database: providers and their logins, combos, API keys,
+# settings and usage history.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: 9router-data
+  namespace: 9router
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi

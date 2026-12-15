@@ -1,0 +1,86 @@
+# Headroom compresses tool output, JSON and code before 9router forwards a
+# request. The code-slim image has no Kompress prose model, so it needs no
+# model download and much less memory than the full image.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: headroom
+  namespace: 9router
+  labels:
+    app.kubernetes.io/name: headroom
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: headroom
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: headroom
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # The image's nonroot user, named rather than numbered in the image.
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: headroom
+          image: ghcr.io/chopratejas/headroom:0.6.7-code-slim-nonroot@sha256:a7289e628f291f0508778403d4e37a081468edb6e11ec2e87580dcc35e399228
+          ports:
+            - name: http
+              containerPort: 8787
+          env:
+            - name: HEADROOM_TELEMETRY
+              value: "off"
+            - name: HEADROOM_UPDATE_CHECK
+              value: "off"
+            - name: HEADROOM_OFFLINE
+              value: "1"
+            - name: HOME
+              value: /home/nonroot
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            # Headroom keeps compressed originals here so they can be
+            # retrieved; losing them on restart only costs that.
+            - name: home
+              mountPath: /home/nonroot
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: home
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: headroom
+  namespace: 9router
+spec:
+  selector:
+    app.kubernetes.io/name: headroom
+  ports:
+    - name: http
+      port: 8787
+      targetPort: http

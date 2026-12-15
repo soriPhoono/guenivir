@@ -304,6 +304,35 @@ kubectl -n openclaw rollout restart deploy/openclaw
 The pod can reach the internet but no private address ranges, so agents can't
 reach the cluster, the node network or the tailnet.
 
+### 9router
+
+`k8s/apps/9router/` runs [9router](https://github.com/decolua/9router), an
+OpenAI-compatible router in front of the model providers and subscriptions
+configured in its dashboard, at `9router-dev` on the tailnet. Inside the
+cluster its API is `http://api.9router.svc:20128/v1`, and every call needs one
+of its API keys. [Headroom](https://github.com/chopratejas/headroom) compresses
+requests on the way; enable it in the dashboard under Endpoint, Token Saver,
+with `http://headroom:8787`. Each cluster needs a `9router-secrets` Secret in
+the `9router` namespace:
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: 9router-secrets
+  namespace: 9router
+stringData:
+  JWT_SECRET: <random>
+  API_KEY_SECRET: <random>
+  MACHINE_ID_SALT: <random>
+  INITIAL_PASSWORD: <first dashboard login only>
+```
+
+Set all three random values: 9router's defaults are public strings, which
+would let anyone forge its API keys or sessions. Its database is backed up
+nightly, which needs a `9router-restic` Secret with the repository
+`9router/9router-data`, see [Backing up a volume](#backing-up-a-volume).
+
 ## Publishing apps
 
 A private app gets an Ingress with the class `tailscale`. This is the only way to

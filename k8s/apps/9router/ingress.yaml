@@ -1,0 +1,16 @@
+# The dashboard, private to the tailnet. Each cluster sets its own hostname.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dashboard
+  namespace: 9router
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: api
+      port:
+        name: http
+  tls:
+    - hosts:
+        - 9router
