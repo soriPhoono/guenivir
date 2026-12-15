@@ -389,6 +389,18 @@ deeper. To route through Traefik, set `target` beside `fqdn` to
 Before destroying `guenivir`, delete the bindings and then the `ClusterTunnel`.
 Otherwise the tunnel and its DNS records stay in Cloudflare.
 
+Every private app's Ingress also sets `tailscale.com/tags`, which decides who
+may reach it under the tailnet policy, kept in the separate `tailscale-acl`
+repository:
+
+- `tag:guenivir-private`: the tailnet owner alone, such as OpenClaw and 9router.
+- `tag:guenivir-admin`: tailnet admins, such as Flux and Grafana.
+
+Tailscale binds a device's tags when it first joins, so the operator doesn't
+re-tag a running proxy. After changing the annotation, delete the Ingress and
+let Flux recreate it: the operator removes the old device, and the new proxy
+joins with the new tag under the same hostname.
+
 ## Before deploying production
 
 `guenivir` still needs the following, which depend on its hardware and age key:
