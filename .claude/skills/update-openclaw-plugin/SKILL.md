@@ -91,11 +91,11 @@ kubectl -n openclaw exec deploy/openclaw -c gateway -- sh -c \
 `--force` confirms the npm source and replaces the existing install; `--pin`
 records the exact version. The plugin's config entry is kept.
 
-**Expect the command to time out** with `gateway request aborted for
-plugins.install`. The download and install record usually succeed; the gateway
-then waits for the running plugin to drain before swapping it in, which often
-never happens. Check the gateway logs for the new install path
-(`npm/projects/...`), then restart:
+**Expect the command to time out** with
+`gateway request aborted for plugins.install`. The download and the install
+record usually succeed; the gateway then waits for the running plugin to drain
+before swapping it in, which often never happens. Check the gateway logs for
+the new install path (`npm/projects/...`), then restart:
 
 ```sh
 kubectl -n openclaw rollout restart deploy/openclaw
@@ -135,9 +135,9 @@ the fact from a second session key and check the reply and the log line
 `openclaw-mem0: injecting N memories into context`. The memory is stored under
 `openclaw-foundry:agent:default`, not plain `openclaw-foundry`. Find its id
 through Mem0's API (`/v1/events/`, the latest `ADD`) using `MEM0_API_KEY` from
-inside the pod, and delete the test memory afterwards (`DELETE
-/v1/memories/<id>/`). The first recall after a restart can time out (8 s); that
-alone is not a failure.
+inside the pod, and delete the test memory afterwards with
+`DELETE /v1/memories/<id>/`. The first recall after a restart can time out
+(8 s); that alone is not a failure.
 
 ## 6. Record it
 
