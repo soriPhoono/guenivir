@@ -32,7 +32,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: 9router
-          image: decolua/9router:0.6.2
+          image: decolua/9router:0.6.3
           workingDir: /app
           command:
             - node
