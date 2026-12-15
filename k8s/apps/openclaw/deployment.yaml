@@ -104,6 +104,16 @@ spec:
                 secretKeyRef:
                   name: openclaw-secrets
                   key: OPENCLAW_PUBLIC_ORIGIN
+            # The openclaw-mem0 memory plugin, in Mem0's platform (cloud) mode
+            # until a self-hosted Mem0 runs in the cluster.
+            - name: MEM0_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: openclaw-secrets
+                  key: MEM0_API_KEY
+            # The plugin reports anonymous usage to PostHog unless told not to.
+            - name: MEM0_TELEMETRY
+              value: "false"
             # OpenClaw's key for 9router, its only model provider. The Secret's
             # key starts with a digit, which an environment variable can't.
             - name: NINEROUTER_API_KEY
