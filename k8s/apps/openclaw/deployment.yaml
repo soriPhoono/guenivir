@@ -94,11 +94,13 @@ spec:
                 secretKeyRef:
                   name: openclaw-secrets
                   key: OPENCLAW_PUBLIC_ORIGIN
-            - name: OPENROUTER_API_KEY
+            # OpenClaw's key for 9router, its only model provider. The Secret's
+            # key starts with a digit, which an environment variable can't.
+            - name: NINEROUTER_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: openclaw-secrets
-                  key: OPENROUTER_API_KEY
+                  key: 9ROUTER_API_KEY
             # github-token, which prints a GitHub App installation token.
             - name: PATH
               value: /opt/foundry/bin:/home/node/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

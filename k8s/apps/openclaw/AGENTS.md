@@ -26,7 +26,7 @@ Control UI; you deliver them as pull requests on GitHub.
 
 ## Limits
 
-- Never print, log or commit a token from `github-token`, `$OPENROUTER_API_KEY`
+- Never print, log or commit a token from `github-token`, `$NINEROUTER_API_KEY`
   or any other secret, and never put one in a pull request.
 - This pod can reach the public internet but not the cluster, the local network
   or the tailnet. Don't try to work around that.

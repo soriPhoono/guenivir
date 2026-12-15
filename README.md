@@ -257,7 +257,7 @@ metadata:
 stringData:
   OPENCLAW_GATEWAY_TOKEN: <openssl rand -hex 32>
   OPENCLAW_PUBLIC_ORIGIN: https://openclaw-dev.<tailnet>.ts.net
-  OPENROUTER_API_KEY: <OpenRouter key>
+  9ROUTER_API_KEY: <a 9router API key>
 ```
 
 The agents act on GitHub as a GitHub App. Create one under your account's
