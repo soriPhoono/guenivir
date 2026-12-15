@@ -1,6 +1,8 @@
 # Headroom compresses tool output, JSON and code before 9router forwards a
 # request. The code image adds code-aware compression; offline, it skips the
 # Kompress prose model's download. The slim images can't run the proxy.
+# Images moved to headroomlabs-ai in 2026; the old chopratejas name stopped
+# receiving them in June.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -22,14 +24,21 @@ spec:
       securityContext:
         runAsNonRoot: true
         # The image's nonroot user, named rather than numbered in the image.
-        runAsUser: 65532
-        runAsGroup: 65532
-        fsGroup: 65532
+        # It is 1000 in headroomlabs-ai's images (65532 in the old ones).
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: headroom
-          image: ghcr.io/chopratejas/headroom:0.6.7-code-nonroot@sha256:2b227f950c566ecd23df5e30c8c685b381459554c33eff8f9883661582d5d461
+          image: ghcr.io/headroomlabs-ai/headroom:0.46.0-code-nonroot@sha256:d424ead86d2fbf82a2d3909c76102bbadd1279757bbb05292ca1015f256aa41c
+          # The image no longer passes these by default.
+          args:
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8787"
           ports:
             - name: http
               containerPort: 8787
