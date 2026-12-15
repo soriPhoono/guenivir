@@ -114,8 +114,8 @@ kubectl -n openclaw rollout status deploy/openclaw --timeout=720s
   - `duplicate plugin id` (an old copy is still installed: remove the ignored
     path the warning names, after checking it isn't the active one);
   - `failed during load`.
-- For mem0, the logs show `openclaw-mem0: registered (mode: platform, user:
-openclaw-foundry, ...)`.
+- For mem0, the logs show `openclaw-mem0: registered`, with
+  `mode: platform` and `user: openclaw-foundry`.
 
 ## 5. Test through the gateway
 
@@ -144,13 +144,15 @@ alone is not a failure.
 - Update the pinned version in the README's install command.
 - Commit with a conventional message (`chore: update <plugin-id> to <version>`)
   and push; pre-commit runs markdownlint and treefmt.
-- Add a line to the dated entry in the vault's `01 - Projects/Guenivir/Guenivir
-log.md`: the versions, what the vetting found, and the test result.
+- Add a line to the dated entry in the vault's project log,
+  `01 - Projects/Guenivir/Guenivir log.md`: the versions, what the vetting
+  found, and the test result.
 
 ## If it goes wrong
 
-- **The gateway won't start:** read `kubectl -n openclaw logs deploy/openclaw -c
-gateway`. To roll back, reinstall the previous version the same way (step 3)
-  or restore the `openclaw.json.before-...` backup, then restart.
+- **The gateway won't start:** read its logs with
+  `kubectl -n openclaw logs deploy/openclaw -c gateway`. To roll back,
+  reinstall the previous version the same way (step 3) or restore the
+  `openclaw.json.before-...` backup, then restart.
 - **The plugin needs a new secret or option:** stop and tell the user what to
   add to `openclaw-secrets.sops.yaml`. Don't proceed with a placeholder.
