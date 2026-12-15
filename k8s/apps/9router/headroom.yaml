@@ -51,6 +51,13 @@ spec:
               value: "1"
             - name: HOME
               value: /home/nonroot
+            # Headroom refuses an unauthenticated open bind, since its /v1
+            # routes would relay requests for anyone who can reach it. 9router
+            # can't send a token, and here only 9router can connect (the
+            # headroom-in policy), Headroom holds no provider credentials and
+            # has no egress. Keep this only while all three hold.
+            - name: HEADROOM_ALLOW_UNAUTHENTICATED_BIND
+              value: "1"
           # Idles at about 125 Mi; compression grows with request size, so
           # the limit leaves room. Revisit once real traffic flows.
           resources:

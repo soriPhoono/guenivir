@@ -48,6 +48,8 @@ spec:
         - port: 8787
           protocol: TCP
 ---
+# headroom.yaml allows Headroom an unauthenticated bind because of this policy:
+# keep it admitting 9router only.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
