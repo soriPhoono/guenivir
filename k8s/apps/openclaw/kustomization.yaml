@@ -28,3 +28,5 @@ configMapGenerator:
       - github-app/github-token
 generatorOptions:
   disableNameSuffixHash: true
+components:
+  - ../../components/app-baseline

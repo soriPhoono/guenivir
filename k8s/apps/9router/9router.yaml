@@ -17,6 +17,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: 9router
+        network.guenivir/internet: "true"
     spec:
       automountServiceAccountToken: false
       securityContext:

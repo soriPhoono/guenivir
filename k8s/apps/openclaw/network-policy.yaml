@@ -1,22 +1,11 @@
-# Agents here run shell commands, so the namespace is closed by default. In:
-# only the Tailscale proxy for the Control UI. Out: DNS, and the public
-# internet for model providers, GitHub and package registries, but no private
-# ranges, so nothing in the cluster, the node network or the tailnet.
+# On top of the app baseline (closed namespace, DNS, internet for pods that
+# opt in): agents here run shell commands, so the gateway opts into the public
+# internet for model providers, GitHub and package registries, but reaches
+# nothing private except 9router. In: only the Tailscale proxy.
 #
 # openclaw.json trusts the whole pod network (10.244.0.0/16) as a reverse proxy,
 # because the Tailscale proxy's pod address changes. That is only safe while
 # allow-tailscale-proxy is the only way in: keep the two in step.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: default-deny
-  namespace: openclaw
-spec:
-  podSelector: {}
-  policyTypes:
-    - Ingress
-    - Egress
----
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -36,78 +25,6 @@ spec:
       ports:
         - port: 18789
           protocol: TCP
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: allow-dns-and-internet
-  namespace: openclaw
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: openclaw
-  policyTypes:
-    - Egress
-  egress:
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - port: 53
-          protocol: UDP
-        - port: 53
-          protocol: TCP
-    - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-            except:
-              - 10.0.0.0/8
-              - 100.64.0.0/10
-              - 127.0.0.0/8
-              - 169.254.0.0/16
-              - 172.16.0.0/12
-              - 192.168.0.0/16
----
-# VolSync's mover pods, which back the volume up to B2: DNS and the public
-# internet out, nothing in.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: allow-volsync-mover
-  namespace: openclaw
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/created-by: volsync
-  policyTypes:
-    - Egress
-  egress:
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - port: 53
-          protocol: UDP
-        - port: 53
-          protocol: TCP
-    - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-            except:
-              - 10.0.0.0/8
-              - 100.64.0.0/10
-              - 127.0.0.0/8
-              - 169.254.0.0/16
-              - 172.16.0.0/12
-              - 192.168.0.0/16
 ---
 # OpenClaw's models come from 9router's API, inside the cluster.
 apiVersion: networking.k8s.io/v1

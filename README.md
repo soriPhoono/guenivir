@@ -235,9 +235,20 @@ it when creating a cluster, not on a running one. Both clusters need it, because
 An app that keeps data also needs its volumes backed up, see
 [Backing up a volume](#backing-up-a-volume).
 
-Close each app's namespace with NetworkPolicies, as `k8s/apps/openclaw/`
-does: deny everything, then allow only what the app needs, such as traffic
-from the `tailscale` namespace to its port, and DNS. Cilium enforces them.
+Every app includes the `k8s/components/app-baseline` component, which needs
+the app's `kustomization.yaml` to set `namespace:`:
+
+```yaml
+namespace: example
+components:
+  - ../../components/app-baseline
+```
+
+It enforces the restricted pod security standard on the namespace and closes
+it: Cilium blocks all traffic except DNS. Pods that need the public internet
+opt in with the label `network.guenivir/internet: "true"`, and VolSync's mover
+can always reach B2. The app adds only its own NetworkPolicies, such as letting
+the `tailscale` namespace reach its port.
 
 ### OpenClaw
 
