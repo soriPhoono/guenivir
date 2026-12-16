@@ -12,9 +12,6 @@ resources:
   - openclaw-restic.sops.yaml
   - 9router-secrets.sops.yaml
   - 9router-restic.sops.yaml
-  # MIGRATION, removed in the next commit: restore both volumes from the
-  # final backups of the old openclaw and 9router namespaces.
-  - migration-restore.yaml
 components:
   - ../../../../../components/app-baseline
 patches:
@@ -40,22 +37,3 @@ patches:
     target:
       kind: Ingress
       name: dashboard
-  # MIGRATION, removed in the next commit: no backups yet. VolSync backs a
-  # volume up as soon as its ReplicationSource appears, which would put the
-  # new, empty volumes into the same restic repositories the restores read.
-  - patch: |-
-      $patch: delete
-      apiVersion: volsync.backube/v1alpha1
-      kind: ReplicationSource
-      metadata:
-        name: any
-    target:
-      kind: ReplicationSource
-  # MIGRATION, removed in the next commit: keep both apps stopped until their
-  # volumes are restored.
-  - patch: |-
-      - op: replace
-        path: /spec/replicas
-        value: 0
-    target:
-      kind: Deployment
