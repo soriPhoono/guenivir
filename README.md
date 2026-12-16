@@ -253,13 +253,13 @@ the `tailscale` namespace reach its port.
 ### Per-user stacks
 
 Each user gets their own stack, in their own namespace, from
-`k8s/apps/user-stack/`: OpenClaw and 9router, with Hermes and Syncthing to
-come. `k8s/clusters/<cluster_name>/apps/users/<user>/` includes it, sets the
-namespace `user-<user>`, adds the app baseline and the user's secrets, and
-names the user's hostnames and Tailscale tag, `tag:guenivir-user-<user>`, so
-only that user can reach their stack. To add a user, copy another user's
-folder, change the names, create their secrets and add the folder to the
-cluster's `apps/kustomization.yaml`.
+`k8s/apps/user-stack/`: OpenClaw, 9router, and Hermes agents with Syncthing
+beside the librarian. `k8s/clusters/<cluster_name>/apps/users/<user>/`
+includes it, sets the namespace `user-<user>`, adds the app baseline and the
+user's secrets, and names the user's hostnames and Tailscale tag,
+`tag:guenivir-user-<user>`, so only that user can reach their stack. To add a
+user, copy another user's folder, change the names, create their secrets and
+add the folder to the cluster's `apps/kustomization.yaml`.
 
 ### OpenClaw
 
@@ -370,6 +370,46 @@ Set all three random values: 9router's defaults are public strings, which
 would let anyone forge its API keys or sessions. Its database is backed up
 nightly, which needs a `9router-restic` Secret with the repository
 `9router/9router-data`, see [Backing up a volume](#backing-up-a-volume).
+
+### Hermes
+
+`k8s/apps/user-stack/hermes/` runs [Hermes](https://github.com/soriPhoono/hermes-agent)
+agents, each a gateway with its own Matrix bot, volume and backup. `base/` is
+one agent; each agent is an overlay beside it that adds the name suffix
+`-<agent>`, replaces the `agent` instance label, and supplies its `config.yaml`
+and `SOUL.md`. Both are replaced from Git on every start. Models come from the
+user's 9router. The bots run with end-to-end encryption required, because
+Element encrypts DMs and private rooms by default.
+
+The image is built from the fork by Nix (`nix/modules/images.nix`) and pushed
+to `ghcr.io/soriphoono/guenivir-hermes` by the `images` workflow whenever
+`flake.lock` changes. It runs as UID 10000 from the start; upstream's image
+starts as root, which Pod Security `restricted` forbids. After a push, set the
+new tag in `base/deployment.yaml`.
+
+The first agent, `librarian/`, is the only one that writes the user's Obsidian
+vault: people and other agents ask it over Matrix, so writes go through one
+agent instead of racing. It has file tools only (no shell, code, browser or
+web), and `HERMES_WRITE_SAFE_ROOT` confines its writes to `/vault`. Its reads
+are not confined: it can read anything in its own container except `.env`
+files, which is why secrets go in `.env` rather than the environment. Its
+`SOUL.md` carries the vault's rules: never delete, never write the journal or
+`99 - Meta`.
+
+[Syncthing](https://syncthing.net) runs in the same pod on the vault volume,
+with its web UI at `syncthing-<user>-dev` and its sync port at
+`syncthing-sync-<user>-dev:22000`, both on the tailnet under the user's tag.
+Pair devices in the web UI, giving each one the address
+`tcp://syncthing-sync-<user>-dev:22000` on this side; the cluster can't dial
+out to the tailnet, so devices connect to it. Each cluster needs, in the
+user's namespace:
+
+- `hermes-librarian-secrets`, whose keys become the agent's `.env`:
+  `MATRIX_ACCESS_TOKEN` for the bot, `NINEROUTER_API_KEY` (a key of its own
+  from 9router's dashboard), and later `MATRIX_RECOVERY_KEY`;
+- `hermes-librarian-restic` (repository `user-<user>/hermes-data-librarian`) and
+  `vault-restic` (repository `user-<user>/vault-librarian`), see
+  [Backing up a volume](#backing-up-a-volume).
 
 ### Matrix
 

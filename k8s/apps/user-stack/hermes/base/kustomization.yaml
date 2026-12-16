@@ -1,0 +1,14 @@
+# One Hermes agent: a gateway that talks on the shared Matrix homeserver as its
+# own bot, with its own volume and backup. Never point two gateways at one
+# volume: a Hermes home belongs to one process. Each agent is an overlay that
+# includes this with a nameSuffix (`hermes-<agent>`), labels its pods with
+# app.kubernetes.io/instance, and supplies config.yaml and SOUL.md as the
+# hermes-config ConfigMap. Its cluster supplies the hermes-<agent>-secrets and
+# hermes-<agent>-restic Secrets.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - pvc.yaml
+  - deployment.yaml
+  - network-policy.yaml
+  - backup.yaml

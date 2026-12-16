@@ -8,3 +8,4 @@ kind: Kustomization
 resources:
   - openclaw
   - 9router
+  - hermes/librarian

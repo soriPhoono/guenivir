@@ -1,0 +1,29 @@
+# Restic repository for the Obsidian vault. Fill in, then encrypt in place:
+# sops -e -i vault-restic.sops.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: vault-restic
+  namespace: user-sphoono
+stringData:
+  RESTIC_REPOSITORY: ENC[AES256_GCM,data:ToviFpljFYlqTo5wTTq8BVSmy6a6LhLb97TTnaGKBHxkbdTieO45i/Uktljr8WiTSq+OnFhIMqa+GKBEUABWhOp+JGqJyHehVnCAmRA1iOecO9xUmNfaY7ymzQ==,iv:soe/8mjQwbpAx4ry3cbDB8ECT/Dn1VK3NUgV1kUp5+c=,tag:I7Dt+BGAEagLfS5sySJCVQ==,type:str]
+  #ENC[AES256_GCM,data:R+c8riDu+0qEeqvcooi2Y3m1Ewd5PWE/wQxHhtOPpW/HtvaCHji06isVb8Nbjs7VzotrhKFfQ9s=,iv:ZJKNdabo5CeaMH7j0zMNetTqN31so7XdO7/UpuphF+A=,tag:bYmKvjzkiKFmVtBnNKyJ1w==,type:comment]
+  RESTIC_PASSWORD: ENC[AES256_GCM,data:Zsfy4UgvSlN29drUqhNh5QH82F1Xfk/KwAVsnLRz2iMyQn734tA7Zxl65ZY6zG6rdsOhtzbGwWpTkZPJHztqvQ==,iv:r28M4ge1L87MfaQVc79q7I1MRqTJtqqznpuIMPtLwL4=,tag:WHSCk5IowSXO2crzv7umUA==,type:str]
+  #ENC[AES256_GCM,data:8A58Z7DvxHV3jwFUbhJh0sYNghbaZaQqUG3KGcdinmOnJJusJ6zF9t3NeYQBu5dxxMWn2A++4PgxioU=,iv:/ub5Sn074EPPGdb9LyF6wojPyvG1dPVsEVJBTFHmyJ4=,tag:dav501g5GvJ6lYQyivVs/Q==,type:comment]
+  AWS_ACCESS_KEY_ID: ENC[AES256_GCM,data:hhgYhSisGCpYYKP9eGT8rij8qjmbBybzFA==,iv:FmDzUumQeJ+w6QMGIQ+4jxCR4nw03pu4ETNnk2JLdBU=,tag:TlUataHJQIORRnvBf1xelg==,type:str]
+  AWS_SECRET_ACCESS_KEY: ENC[AES256_GCM,data:07v2UWg6tDg/kUXvalnZQHVS4nzMqcEnx4Lc28MkSw==,iv:td9hrmUwPq/G7bndryV145d5gamCrVpuXuuVeBym2Mc=,tag:safufa6svIQrlDft6YxAVg==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBVYndBbk5sWlFybVZ0Z3pU
+        YldETnBmL0pCYmhLT25JbVZCS01taGtqZmpJCkcwRjl4c3dpeUNZTzRONklqdzNN
+        WEF4ZzJzVGpJRzFaK3NsMjMwZ3FzYWcKLS0tIFpaYlRtTUhWOUVBU3lxVTdPTzN6
+        N2diUjBMRTZvY1Vydm15YndhWlB3Wm8KCM07t35Px1sxAib8riqlOg6d0C8lQFiZ
+        +CL1ZAxnF3pTyB4J47ocsSAwIGfxJXdL/4dp/e4beuihiCvG1enphw==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age14swy3g4r4mr87vzzv2ra4uru4q2k4a3eg4tq0pms8qfyept08yrs8tvvqx
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-16T20:25:37Z"
+  mac: ENC[AES256_GCM,data:DXrxCExpXb/Oq0G7VuAynSfEuUwuTfJd8fKXYZdP7zV0KoNFLgySsfBHirvbouTbxIwc3PXJ80xJWEftCRfq5uKn4UMcWxUC3FESNS07U+HG79Lg9PMH5vRmgAwLeceaIh0AwVPdjpVIJ1hLOX/0IIihlr2tGbPeq5nsqBH+dPk=,iv:4PKpmjnPQJii+OVVVb4FcvV6lSWyF4KFx49E8ia4+jE=,tag:z3p12IgWgt5OT6VhW5Bh+A==,type:str]
+  version: 3.13.3

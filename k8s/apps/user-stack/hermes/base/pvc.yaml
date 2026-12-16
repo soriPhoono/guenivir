@@ -1,0 +1,13 @@
+# The agent's Hermes home: sessions and memory (SQLite, so a local
+# filesystem), and the Matrix crypto store. Losing the crypto store means
+# re-verifying the bot, so this volume is backed up.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hermes-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi

@@ -1,0 +1,49 @@
+# The librarian's Hermes config. Replaced on every start from this file, so a
+# `hermes config set` in the pod lasts only until the next restart.
+# The schema version this file is written for. Hermes migrates the copy on
+# the volume forward on start; bump this after checking a release's changes.
+_config_version: 55
+model:
+  # A 9router combo, so failover and the catalogue live in 9router.
+  default: factory-coding
+  provider: custom:9router
+  base_url: http://inference:20128/v1
+  api_mode: chat_completions
+  # 9router doesn't report combos' context windows.
+  context_length: 200000
+providers:
+  9router:
+    api: http://inference:20128/v1
+    # From .env, which the setup init container writes from the Secret.
+    api_key: ${NINEROUTER_API_KEY}
+    transport: chat_completions
+    discover_models: true
+# File tools only, scoped to the vault: no shell, code, browser, web or
+# delegation. HERMES_WRITE_SAFE_ROOT on the Deployment confines writes to
+# /vault as well.
+platform_toolsets:
+  matrix:
+    - file
+    - todo
+    - memory
+    - session_search
+    - clarify
+agent:
+  disabled_toolsets:
+    - terminal
+    - code_execution
+    - browser
+    - web
+    - delegation
+    - cronjob
+    - computer_use
+    - image_gen
+    - video_gen
+terminal:
+  backend: local
+  cwd: /vault
+# One session per room, so a project room keeps its context; each person's
+# context stays their own inside a shared room.
+matrix:
+  session_scope: room
+group_sessions_per_user: true

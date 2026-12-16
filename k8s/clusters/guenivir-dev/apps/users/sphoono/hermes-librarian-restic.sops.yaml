@@ -1,0 +1,29 @@
+# Restic repository for the librarian's Hermes home. Fill in, then encrypt in place:
+# sops -e -i hermes-librarian-restic.sops.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: hermes-librarian-restic
+  namespace: user-sphoono
+stringData:
+  RESTIC_REPOSITORY: ENC[AES256_GCM,data:TyMwMucc3G1eLHrYgdEFI5h+wWocBQFXMlWj1ke46UBkQ3nmFCKIP9OphIPtbC9WkNGXV31+qLLpwD+2hcZl+AQRQ6OtimVlKyX8UjjCUB5gRRTkFg+uBNpFbS2L9OhzGA==,iv:VZS3DNArkd5EQa9BsuzNwWu+EERMkQrjC4AbMonn0Is=,tag:80D/yb8TbGQ2O1seeCssEA==,type:str]
+  #ENC[AES256_GCM,data:9hNMadMTxl8Hm7QnCl3LicgjsJaMt3sU5h3bRim+5UdjXIZNRV6Gssuemy5GggNx/MBK6kU785c=,iv:pmbhBDKVY67i6rrX12tuyG7bcsY676uunX+8V/NgKqo=,tag:wEsHqJh3330/5j5rD0c5RA==,type:comment]
+  RESTIC_PASSWORD: ENC[AES256_GCM,data:Zt4yDUWyfdaEX4yoYP4jsC6SpZsbbsMByHBCmqU60SJeubJVEzT7MDTdcOW6DBp2x/iOxfr6qeaYD6i/0UJ5fg==,iv:qhrpjjHJ1I83QssQNKowVFJ6jppH1x7oV7WTRO6Tb4k=,tag:qsK/SfNE2XprLemYhwDPpg==,type:str]
+  #ENC[AES256_GCM,data:vLlbNkE7Qb0nI19cz6gxcT2nPuGq4+rujUh17R553upQc3FlYLeQgSNjVJCGCdPebpyHsxxKnRhMB9c=,iv:1k9H6+1E6ilRALZUk1y06ro7tRsCHmhF9oNhnDr25B4=,tag:ND1gkHkHCCAZHmcJ0GBOXA==,type:comment]
+  AWS_ACCESS_KEY_ID: ENC[AES256_GCM,data:zBDtJLg/kOStD28WyZP9U9gouj8po/jYtA==,iv:hmrOMMKz+6OwvOPyHUBVaq9TZkDqz6nM18jQ8qlnIUM=,tag:rIWtzICFgBJAArLpVlcxqw==,type:str]
+  AWS_SECRET_ACCESS_KEY: ENC[AES256_GCM,data:UWlmdn5obi9rnwlDntZ9fsfIf9tqliowbwW9LU5K9A==,iv:omv77MOx6NH+UB1Prp96vog+6uGwhZ8aJ9/A3Ii0pIg=,tag:p0S3ClW8W2Zc1MtP2qEUlA==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBkclRwQy96WEkxQnNSQkhx
+        cnpYRnlDS1lYV1JtdGlPck1hbTJUUkZqT0VFCjdwb1VPWFN5SUtJallxYi94VndK
+        bElLZVJzNForNkt3VXE0Ym9GQnAyWE0KLS0tIEx4OGNTMUFqaWk1S1g3UUVJZVUr
+        N2hEbXhtSEN2MExCL0hiVzhLVE5HRHcK1qqiq1cqBccqf/ke7NE3Dy9aZqjwvDIk
+        HQvvl5Wa5b565nRx9TVXdErikU6eNUH87sdmx9nxr1fJkW4dYq6U7w==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age14swy3g4r4mr87vzzv2ra4uru4q2k4a3eg4tq0pms8qfyept08yrs8tvvqx
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-16T20:23:38Z"
+  mac: ENC[AES256_GCM,data:ujyEYfPfYrTGEgQB3H2vb/A9edd26lIw1T5iAr7Utu03jWo5jfo+zVTWuIH3PT9nf2eRQ4Egv7AW4dEzvrXgI3ESoyqkNR+BYOkJsUeTcge30eiWV0IUM8tDkuRAEaIO+muCvm5ryQGyQSaEwFPjYHK+Z6BAn7C5RxW7MuEr9mk=,iv:AO6jMy06HCP+HFnKIRfcIhbEam7DafRZBm5N5d9G38c=,tag:CeWkh84l+WaIS4b9qx3bUg==,type:str]
+  version: 3.13.3

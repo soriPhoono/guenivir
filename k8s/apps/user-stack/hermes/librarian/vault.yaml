@@ -1,0 +1,49 @@
+# The user's Obsidian vault, and Syncthing's config and device key.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vault
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+# Losing this only means pairing the devices again, so it isn't backed up.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: syncthing
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 256Mi
+---
+# Nightly restic backup of the vault. Syncthing keeps the user's devices in
+# step, but a bad write syncs everywhere; this is what undoes it.
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: vault
+spec:
+  sourcePVC: vault
+  trigger:
+    schedule: "17 4 * * *"
+  restic:
+    repository: vault-restic
+    copyMethod: Direct
+    pruneIntervalDays: 14
+    retain:
+      daily: 7
+      weekly: 4
+      monthly: 6
+    moverSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 10000
+      runAsGroup: 10000
+      fsGroup: 10000
+      seccompProfile:
+        type: RuntimeDefault
