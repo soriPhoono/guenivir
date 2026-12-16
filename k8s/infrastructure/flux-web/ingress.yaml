@@ -6,8 +6,9 @@ kind: Ingress
 metadata:
   name: flux-web
   annotations:
-    # Reachable by tailnet admins, per the tailscale-acl repository's policy.
-    tailscale.com/tags: tag:guenivir-admin
+    # Reachable by the tailnet owner alone, per the tailscale-acl repository's
+    # policy.
+    tailscale.com/tags: tag:guenivir-owner
   namespace: flux-system
 spec:
   ingressClassName: tailscale

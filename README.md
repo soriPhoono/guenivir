@@ -393,8 +393,12 @@ Every private app's Ingress also sets `tailscale.com/tags`, which decides who
 may reach it under the tailnet policy, kept in the separate `tailscale-acl`
 repository:
 
-- `tag:guenivir-private`: the tailnet owner alone, such as OpenClaw and 9router.
-- `tag:guenivir-admin`: tailnet admins, such as Flux and Grafana.
+- `tag:guenivir-owner`: the tailnet owner alone, such as Flux.
+- `tag:guenivir-admin`: tailnet admins, such as Grafana.
+- `tag:guenivir-member`: every tailnet member, for shared services.
+- `tag:guenivir-user-<name>`: one user's own stack, for that user alone.
+- `tag:guenivir-private`: the owner alone, for OpenClaw and 9router until they
+  move into the owner's per-user stack.
 
 Tailscale binds a device's tags when it first joins, so the operator doesn't
 re-tag a running proxy. After changing the annotation, delete the Ingress and
