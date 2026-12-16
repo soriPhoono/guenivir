@@ -11,3 +11,7 @@
 # Cluster credentials
 kubeconfig
 talosconfig
+
+# Nix build outputs
+result
+result-*
