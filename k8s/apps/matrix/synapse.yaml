@@ -33,6 +33,7 @@ spec:
       initContainers:
         # Synapse can't read its database password from a file, so this
         # writes the database section from CloudNativePG's generated Secret.
+        # It also creates the volume's directories, which Synapse doesn't.
         - name: database-config
           image: busybox:1.38
           command:
@@ -40,6 +41,7 @@ spec:
             - -c
             - |
               set -eu
+              mkdir -p /data/keys /data/media_store
               umask 077
               cat > /run/synapse/database.yaml <<CONF
               database:
@@ -74,6 +76,8 @@ spec:
           volumeMounts:
             - name: run
               mountPath: /run/synapse
+            - name: data
+              mountPath: /data
         # Creates the signing key, the server's identity, on first start.
         - name: generate-keys
           image: ghcr.io/element-hq/synapse:v1.167.0
