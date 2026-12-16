@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - cert-manager
   - cilium
+  - cloudnative-pg
   - cloudflare
   - flux-web
   - gateway-api
