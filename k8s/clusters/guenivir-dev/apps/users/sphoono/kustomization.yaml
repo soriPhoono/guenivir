@@ -15,6 +15,7 @@ resources:
   - hermes-librarian-secrets.sops.yaml
   - hermes-librarian-restic.sops.yaml
   - vault-restic.sops.yaml
+  - vps-syncthing.yaml
 components:
   - ../../../../../components/app-baseline
 patches:

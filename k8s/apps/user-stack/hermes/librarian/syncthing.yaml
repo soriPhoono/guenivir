@@ -73,3 +73,26 @@ spec:
           protocol: TCP
         - port: 22000
           protocol: UDP
+---
+# Syncthing dials devices it must reach first, such as an introducer, through
+# the Tailscale operator's egress proxies in the tailscale namespace. Which
+# devices those are is the tailnet policy's call.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: syncthing-out
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hermes
+      app.kubernetes.io/instance: librarian
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tailscale
+      ports:
+        - port: 22000
+          protocol: TCP
