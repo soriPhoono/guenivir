@@ -32,14 +32,28 @@
       # tools leave behind. HERMES_HOME is the agent's volume.
       legacyPackages.images.hermes = pkgs.dockerTools.streamLayeredImage {
         name = "ghcr.io/soriphoono/guenivir-hermes";
-        # The Hermes version and the fork commit it was built from, so a
-        # flake.lock update always produces a new tag.
-        tag = "${hermes.version}-${inputs.hermes-agent.shortRev or "dirty"}";
+        # The Hermes version, the fork commit it was built from, and this
+        # image's own revision: bump `r` whenever the image changes without a
+        # flake.lock update, so every change gets a new tag.
+        tag = "${hermes.version}-${inputs.hermes-agent.shortRev or "dirty"}-r2";
         contents = [
           hermes
           pkgs.tini
           pkgs.cacert
           pkgs.tzdata
+          # Hermes's file tools (read, search, write, patch) run these through
+          # bash in its local terminal backend, even where the terminal tool
+          # itself is disabled.
+          pkgs.bash
+          pkgs.coreutils
+          pkgs.findutils
+          pkgs.gnugrep
+          pkgs.gnused
+          pkgs.gawk
+          pkgs.diffutils
+          pkgs.gnupatch
+          pkgs.file
+          pkgs.ripgrep
         ];
         fakeRootCommands = ''
           mkdir -p tmp data
@@ -59,6 +73,8 @@
             "run"
           ];
           Env = [
+            "PATH=/bin"
+            "SHELL=/bin/bash"
             "HERMES_HOME=/data"
             "HOME=/data/home"
             "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
