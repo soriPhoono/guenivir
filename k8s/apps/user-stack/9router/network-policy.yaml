@@ -1,6 +1,7 @@
 # On top of the app baseline (closed namespace, DNS, internet for pods that
 # opt in): 9router opts into the internet for its providers, and admits the
-# Tailscale proxy (dashboard) and this user's OpenClaw (API). Its Headroom sidecar listens
+# Tailscale proxy (dashboard) and this user's agents, OpenClaw and every
+# Hermes agent (API). Its Headroom sidecar listens
 # on loopback, so no policy reaches it.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -20,6 +21,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: openclaw
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hermes
       ports:
         - port: 20128
           protocol: TCP

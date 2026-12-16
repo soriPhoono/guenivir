@@ -1,6 +1,8 @@
 # On top of the app baseline (closed namespace, DNS, internet for pods that
-# opt in). Synapse admits the Tailscale proxy, and reaches its database.
-# Agents' namespaces get their own rule here once their bots join.
+# opt in). Synapse admits the Tailscale proxy (people's clients) and agent
+# pods in any namespace that opt in with network.guenivir/matrix: "true" (their
+# bots), and reaches its database. The baseline's allow-matrix lets those pods
+# out.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -16,6 +18,10 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: tailscale
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              network.guenivir/matrix: "true"
       ports:
         - port: 8008
           protocol: TCP

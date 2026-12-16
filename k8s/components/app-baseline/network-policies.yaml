@@ -54,6 +54,30 @@ spec:
               - 172.16.0.0/12
               - 192.168.0.0/16
 ---
+# Agents whose bots talk on the shared Matrix homeserver opt in with
+# network.guenivir/matrix: "true". Synapse's synapse-in admits the same label.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-matrix
+spec:
+  podSelector:
+    matchLabels:
+      network.guenivir/matrix: "true"
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: matrix
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: synapse
+      ports:
+        - port: 8008
+          protocol: TCP
+---
 # VolSync's mover pods back volumes up to B2.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
