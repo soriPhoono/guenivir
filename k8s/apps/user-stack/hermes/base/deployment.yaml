@@ -74,7 +74,7 @@ spec:
               mountPath: /secrets
       containers:
         - name: gateway
-          image: ghcr.io/soriphoono/guenivir-hermes:0.0.0-40bdac6
+          image: ghcr.io/soriphoono/guenivir-hermes:0.0.0-40bdac6-r2
           env:
             # Element encrypts DMs and private rooms by default, so the bot
             # must too; required fails closed rather than silently sending
