@@ -14,7 +14,8 @@ source of truth:
 | --------------- | --------------------- | ---------------- |
 | `openclaw-mem0` | `@mem0/openclaw-mem0` | yes              |
 
-Everything below runs against `guenivir-dev` with the repo's `kubeconfig`. Set
+Everything below runs against `guenivir-dev` with the repo's `kubeconfig`, in
+the user's namespace (`user-sphoono` for the owner). Set
 `KUBECONFIG=$PWD/kubeconfig` from the repo root and check the context first. The
 gateway CLI is `node /app/dist/index.js` inside the `gateway` container.
 
@@ -26,7 +27,7 @@ gateway CLI is `node /app/dist/index.js` inside the `gateway` container.
 - **Never reseed `openclaw.json`.** The copy on the volume holds changes made in
   the Control UI. Edit it in place with a small `node` script that reads,
   changes and atomically renames the file; the gateway hot-reloads it. Mirror
-  every change in `k8s/apps/openclaw/openclaw.json`.
+  every change in `k8s/apps/user-stack/openclaw/openclaw.json`.
 - **Install from npm only, never ClawHub.** ClawHub copies fail OpenClaw's
   provenance check (`provenance-invalid`), which also rules out approving their
   capabilities.
@@ -41,7 +42,7 @@ gateway CLI is `node /app/dist/index.js` inside the `gateway` container.
 
 ```sh
 OC='cd /tmp && timeout 120 node /app/dist/index.js'
-kubectl -n openclaw exec deploy/openclaw -c gateway -- sh -c \
+kubectl -n user-sphoono exec deploy/openclaw -c gateway -- sh -c \
   "$OC plugins inspect <plugin-id> </dev/null 2>&1" \
   | grep -E 'Version|Source|Trust|Spec'
 curl -s https://registry.npmjs.org/<npm-package> | jq -r '."dist-tags".latest'
@@ -81,9 +82,9 @@ wrong:
 Back up the live config, then install in the background:
 
 ```sh
-kubectl -n openclaw exec deploy/openclaw -c gateway -- sh -c \
+kubectl -n user-sphoono exec deploy/openclaw -c gateway -- sh -c \
   'cd /home/node/.openclaw && cp openclaw.json openclaw.json.before-<id>-<ver>'
-kubectl -n openclaw exec deploy/openclaw -c gateway -- sh -c \
+kubectl -n user-sphoono exec deploy/openclaw -c gateway -- sh -c \
   'cd /tmp && timeout 900 node /app/dist/index.js plugins install \
      npm:<npm-package>@<version> --force --pin </dev/null'
 ```
@@ -98,8 +99,8 @@ before swapping it in, which often never happens. Check the gateway logs for
 the new install path (`npm/projects/...`), then restart:
 
 ```sh
-kubectl -n openclaw rollout restart deploy/openclaw
-kubectl -n openclaw rollout status deploy/openclaw --timeout=720s
+kubectl -n user-sphoono rollout restart deploy/openclaw
+kubectl -n user-sphoono rollout status deploy/openclaw --timeout=720s
 ```
 
 ## 4. Verify
@@ -124,7 +125,7 @@ an embedded agent that re-copies every plugin into a private temp directory and
 fails on large plugins.
 
 ```sh
-kubectl -n openclaw exec deploy/openclaw -c gateway -- sh -c \
+kubectl -n user-sphoono exec deploy/openclaw -c gateway -- sh -c \
   'cd /tmp && timeout 260 node /app/dist/index.js agent --agent default \
      --session-key plugin-test-store --json \
      --message "<a made-up fact to remember>" </dev/null'
@@ -151,7 +152,7 @@ inside the pod, and delete the test memory afterwards with
 ## If it goes wrong
 
 - **The gateway won't start:** read its logs with
-  `kubectl -n openclaw logs deploy/openclaw -c gateway`. To roll back,
+  `kubectl -n user-sphoono logs deploy/openclaw -c gateway`. To roll back,
   reinstall the previous version the same way (step 3) or restore the
   `openclaw.json.before-...` backup, then restart.
 - **The plugin needs a new secret or option:** stop and tell the user what to

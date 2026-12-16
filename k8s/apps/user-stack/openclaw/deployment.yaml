@@ -4,7 +4,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: openclaw
-  namespace: openclaw
   labels:
     app.kubernetes.io/name: openclaw
 spec:

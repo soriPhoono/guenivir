@@ -6,7 +6,6 @@ apiVersion: volsync.backube/v1alpha1
 kind: ReplicationSource
 metadata:
   name: 9router-data
-  namespace: 9router
 spec:
   sourcePVC: 9router-data
   trigger:

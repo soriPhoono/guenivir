@@ -4,9 +4,7 @@
 # Secret and the Ingress hostname.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: openclaw
 resources:
-  - namespace.yaml
   - pvc.yaml
   - deployment.yaml
   - service.yaml
@@ -28,5 +26,3 @@ configMapGenerator:
       - github-app/github-token
 generatorOptions:
   disableNameSuffixHash: true
-components:
-  - ../../components/app-baseline

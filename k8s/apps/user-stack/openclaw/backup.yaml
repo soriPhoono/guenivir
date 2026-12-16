@@ -6,7 +6,6 @@ apiVersion: volsync.backube/v1alpha1
 kind: ReplicationSource
 metadata:
   name: openclaw-home
-  namespace: openclaw
 spec:
   sourcePVC: openclaw-home
   trigger:

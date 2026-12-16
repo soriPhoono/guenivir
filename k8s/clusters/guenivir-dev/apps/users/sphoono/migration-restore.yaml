@@ -1,0 +1,40 @@
+# One-off restores for moving OpenClaw and 9router into user-sphoono: VolSync
+# fills the new volumes from the restic repositories their final backups went
+# to. Removed once both restores have finished.
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationDestination
+metadata:
+  name: openclaw-home-migrate
+spec:
+  trigger:
+    manual: migrate-2026-12-16
+  restic:
+    repository: openclaw-restic
+    destinationPVC: openclaw-home
+    copyMethod: Direct
+    moverSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      seccompProfile:
+        type: RuntimeDefault
+---
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationDestination
+metadata:
+  name: 9router-data-migrate
+spec:
+  trigger:
+    manual: migrate-2026-12-16
+  restic:
+    repository: 9router-restic
+    destinationPVC: 9router-data
+    copyMethod: Direct
+    moverSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      seccompProfile:
+        type: RuntimeDefault

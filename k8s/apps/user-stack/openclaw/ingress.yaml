@@ -1,19 +1,19 @@
-# The dashboard, private to the tailnet. Each cluster sets its own hostname.
+# Private to the tailnet. Each cluster sets its own hostname, which must match
+# OPENCLAW_PUBLIC_ORIGIN in its openclaw-secrets.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: dashboard
+  name: openclaw
   annotations:
     # Reachable by the tailnet owner alone, per the tailscale-acl repository's policy.
     tailscale.com/tags: tag:guenivir-private
-  namespace: 9router
 spec:
   ingressClassName: tailscale
   defaultBackend:
     service:
-      name: api
+      name: openclaw
       port:
-        name: http
+        name: gateway
   tls:
     - hosts:
-        - 9router
+        - openclaw

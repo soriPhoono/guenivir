@@ -250,24 +250,35 @@ opt in with the label `network.guenivir/internet: "true"`, and VolSync's mover
 can always reach B2. The app adds only its own NetworkPolicies, such as letting
 the `tailscale` namespace reach its port.
 
+### Per-user stacks
+
+Each user gets their own stack, in their own namespace, from
+`k8s/apps/user-stack/`: OpenClaw and 9router, with Hermes and Syncthing to
+come. `k8s/clusters/<cluster_name>/apps/users/<user>/` includes it, sets the
+namespace `user-<user>`, adds the app baseline and the user's secrets, and
+names the user's hostnames and Tailscale tag, `tag:guenivir-user-<user>`, so
+only that user can reach their stack. To add a user, copy another user's
+folder, change the names, create their secrets and add the folder to the
+cluster's `apps/kustomization.yaml`.
+
 ### OpenClaw
 
-`k8s/apps/openclaw/` runs [OpenClaw](https://docs.openclaw.ai) as a software
-factory: its agents clone the repositories its GitHub App is installed on, work
-on branches and open pull requests as the App's bot. Its Control UI is at
-`openclaw-dev` on the tailnet. Each cluster needs an `openclaw-secrets` Secret
-in the `openclaw` namespace, in
-`k8s/clusters/<cluster_name>/apps/openclaw-secrets.sops.yaml`:
+`k8s/apps/user-stack/openclaw/` runs [OpenClaw](https://docs.openclaw.ai) as a
+software factory: its agents clone the repositories its GitHub App is installed
+on, work on branches and open pull requests as the App's bot. Its Control UI is
+at `openclaw-<user>-dev` on the tailnet. Each user needs an `openclaw-secrets`
+Secret in their namespace, in
+`k8s/clusters/<cluster_name>/apps/users/<user>/openclaw-secrets.sops.yaml`:
 
 ```yaml
 apiVersion: v1
 kind: Secret
 metadata:
   name: openclaw-secrets
-  namespace: openclaw
+  namespace: user-<user>
 stringData:
   OPENCLAW_GATEWAY_TOKEN: <openssl rand -hex 32>
-  OPENCLAW_PUBLIC_ORIGIN: https://openclaw-dev.<tailnet>.ts.net
+  OPENCLAW_PUBLIC_ORIGIN: https://openclaw-<user>-dev.<tailnet>.ts.net
   9ROUTER_API_KEY: <a 9router API key>
 ```
 
@@ -284,7 +295,7 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: openclaw-github-app
-  namespace: openclaw
+  namespace: user-<user>
 stringData:
   GITHUB_APP_ID: "<App ID>"
   GITHUB_APP_INSTALLATION_ID: "<installation ID, from the installation's URL>"
@@ -308,8 +319,8 @@ that, the copies on the volume are what OpenClaw uses, so changes made in the
 Control UI survive restarts. To reseed one after editing it here:
 
 ```sh
-kubectl -n openclaw exec deploy/openclaw -- rm /home/node/.openclaw/openclaw.json
-kubectl -n openclaw rollout restart deploy/openclaw
+kubectl -n user-<user> exec deploy/openclaw -- rm /home/node/.openclaw/openclaw.json
+kubectl -n user-<user> rollout restart deploy/openclaw
 ```
 
 The pod can reach the internet but no private address ranges, so agents can't
@@ -321,7 +332,7 @@ under the user `openclaw-foundry`, with a `MEM0_API_KEY` in
 install it once from the official npm package, which carries build provenance:
 
 ```sh
-kubectl -n openclaw exec deploy/openclaw -- node /app/dist/index.js \
+kubectl -n user-<user> exec deploy/openclaw -- node /app/dist/index.js \
   plugins install npm:@mem0/openclaw-mem0@1.2.1 --force --pin
 ```
 
@@ -331,23 +342,23 @@ around each turn.
 
 ### 9router
 
-`k8s/apps/9router/` runs [9router](https://github.com/decolua/9router), an
-OpenAI-compatible router in front of the model providers and subscriptions
-configured in its dashboard, at `9router-dev` on the tailnet. Inside the
-cluster its API is `http://api.9router.svc:20128/v1`, and every call needs one
-of its API keys. [Headroom](https://github.com/headroomlabs-ai/headroom), a
-sidecar in the same pod, compresses requests on the way; enable it in the
-dashboard under Endpoint, Token Saver, with `http://127.0.0.1:8787`. Its
-compression endpoint only answers callers on loopback, which is why it can't run
-as a separate Service. Each cluster needs a `9router-secrets` Secret in
-the `9router` namespace:
+`k8s/apps/user-stack/9router/` runs
+[9router](https://github.com/decolua/9router), an OpenAI-compatible router in
+front of the model providers and subscriptions configured in its dashboard, at
+`9router-<user>-dev` on the tailnet. Inside the user's namespace its API is
+`http://inference:20128/v1`, and every call needs one of its API keys.
+[Headroom](https://github.com/headroomlabs-ai/headroom), a sidecar in the same
+pod, compresses requests on the way; enable it in the dashboard under Endpoint,
+Token Saver, with `http://127.0.0.1:8787`. Its compression endpoint only answers
+callers on loopback, which is why it can't run as a separate Service. Each
+cluster needs a `9router-secrets` Secret in the user's namespace:
 
 ```yaml
 apiVersion: v1
 kind: Secret
 metadata:
   name: 9router-secrets
-  namespace: 9router
+  namespace: user-<user>
 stringData:
   JWT_SECRET: <random>
   API_KEY_SECRET: <random>

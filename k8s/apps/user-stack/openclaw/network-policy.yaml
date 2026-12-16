@@ -1,7 +1,7 @@
 # On top of the app baseline (closed namespace, DNS, internet for pods that
 # opt in): agents here run shell commands, so the gateway opts into the public
 # internet for model providers, GitHub and package registries, but reaches
-# nothing private except 9router. In: only the Tailscale proxy.
+# nothing private except this user's 9router. In: only the Tailscale proxy.
 #
 # openclaw.json trusts the whole pod network (10.244.0.0/16) as a reverse proxy,
 # because the Tailscale proxy's pod address changes. That is only safe while
@@ -10,7 +10,6 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-tailscale-proxy
-  namespace: openclaw
 spec:
   podSelector:
     matchLabels:
@@ -26,12 +25,11 @@ spec:
         - port: 18789
           protocol: TCP
 ---
-# OpenClaw's models come from 9router's API, inside the cluster.
+# OpenClaw's models come from this user's 9router, in the same namespace.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-9router
-  namespace: openclaw
 spec:
   podSelector:
     matchLabels:
@@ -40,10 +38,7 @@ spec:
     - Egress
   egress:
     - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: 9router
-          podSelector:
+        - podSelector:
             matchLabels:
               app.kubernetes.io/name: 9router
       ports:

@@ -29,7 +29,7 @@
     "providers": {
       "9router": {
         "name": "9router",
-        "baseUrl": "http://api.9router.svc:20128/v1",
+        "baseUrl": "http://inference:20128/v1",
         "apiKey": "${NINEROUTER_API_KEY}",
         "api": "openai-completions",
         "timeoutSeconds": 600,

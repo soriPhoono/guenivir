@@ -2,7 +2,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: 9router
-  namespace: 9router
   labels:
     app.kubernetes.io/name: 9router
 spec:
@@ -185,13 +184,12 @@ spec:
         - name: next-cache
           emptyDir: {}
 ---
-# In-cluster API: http://api.9router.svc:20128/v1. Service names can't start
-# with a digit, hence "api".
+# The API for this user's other apps: http://inference:20128/v1 from the same
+# namespace. Service names can't start with a digit, hence "inference".
 apiVersion: v1
 kind: Service
 metadata:
-  name: api
-  namespace: 9router
+  name: inference
 spec:
   selector:
     app.kubernetes.io/name: 9router
