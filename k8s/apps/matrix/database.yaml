@@ -1,0 +1,32 @@
+# Synapse's PostgreSQL, run by CloudNativePG. Synapse requires the C collation.
+# The cluster's backups (an ObjectStore and a ScheduledBackup) depend on the
+# cluster's bucket, so each cluster adds them.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: synapse-db
+spec:
+  instances: 1
+  # CloudNativePG generates the synapse-db-app Secret with the credentials.
+  bootstrap:
+    initdb:
+      database: synapse
+      owner: synapse
+      encoding: UTF8
+      localeCollate: C
+      localeCType: C
+  storage:
+    size: 5Gi
+  postgresql:
+    parameters:
+      shared_buffers: 128MB
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 768Mi
+  # Its pods reach the object store for backups.
+  inheritedMetadata:
+    labels:
+      network.guenivir/internet: "true"

@@ -1,0 +1,18 @@
+# Clients reach Synapse over the tailnet. Every member may, per the
+# tailscale-acl policy; each cluster sets the hostname.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: synapse
+  annotations:
+    tailscale.com/tags: tag:guenivir-member
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: synapse
+      port:
+        name: http
+  tls:
+    - hosts:
+        - matrix

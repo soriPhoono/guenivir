@@ -371,6 +371,32 @@ would let anyone forge its API keys or sessions. Its database is backed up
 nightly, which needs a `9router-restic` Secret with the repository
 `9router/9router-data`, see [Backing up a volume](#backing-up-a-volume).
 
+### Matrix
+
+`k8s/apps/matrix/` runs a [Synapse](https://github.com/element-hq/synapse)
+homeserver that every tailnet member shares, at `matrix-dev` on `guenivir-dev`,
+with the permanent server name `matrix-dev.cryptic-coders.net`. It is also the
+bus the agents talk over: each Hermes and OpenClaw agent gets a bot account.
+Registration is closed; create accounts with the shared secret:
+
+```sh
+kubectl -n matrix exec -it deploy/synapse -- register_new_matrix_user \
+  -c /secrets/secrets.yaml -u <name> http://localhost:8008
+```
+
+Its PostgreSQL runs on [CloudNativePG](https://cloudnative-pg.io), whose Barman
+Cloud plugin archives WAL continuously and takes nightly base backups to B2,
+kept for 14 days. Each cluster supplies, in `k8s/clusters/<cluster_name>/apps/matrix/`:
+
+- `cluster.yaml` with the `server_name`;
+- `synapse-secrets`, whose `secrets.yaml` holds `public_baseurl` and the
+  `registration_shared_secret`, `macaroon_secret_key` and `form_secret`;
+- `synapse-db-b2` with the B2 key for the database's backups, and
+  `synapse-restic` for the signing key and media volume.
+
+Dev doesn't federate. Production will, through its Cloudflare tunnel, which
+should publish only `/_matrix/federation`, `/_matrix/key` and `/.well-known`.
+
 ## Publishing apps
 
 A private app gets an Ingress with the class `tailscale`. This is the only way to

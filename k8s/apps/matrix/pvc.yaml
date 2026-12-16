@@ -1,0 +1,11 @@
+# Synapse's signing key, which is the server's identity, and uploaded media.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: synapse-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi

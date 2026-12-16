@@ -1,0 +1,26 @@
+# Nightly restic backup of Synapse's signing key and media, see "Backing up a
+# volume" in the README. The database has its own backups, through
+# CloudNativePG. Each cluster supplies synapse-restic.
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: synapse-data
+spec:
+  sourcePVC: synapse-data
+  trigger:
+    schedule: "57 3 * * *"
+  restic:
+    repository: synapse-restic
+    copyMethod: Direct
+    pruneIntervalDays: 14
+    retain:
+      daily: 7
+      weekly: 4
+      monthly: 6
+    moverSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 991
+      runAsGroup: 991
+      fsGroup: 991
+      seccompProfile:
+        type: RuntimeDefault

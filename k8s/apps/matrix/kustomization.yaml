@@ -1,0 +1,23 @@
+# Matrix: a Synapse homeserver every tailnet member shares, and the bus the
+# agents talk over, each Hermes and OpenClaw agent with its own bot account.
+# Each cluster sets its server name and supplies the secrets, the database's
+# object store and the public base URL; see the README.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: matrix
+resources:
+  - namespace.yaml
+  - database.yaml
+  - pvc.yaml
+  - synapse.yaml
+  - ingress.yaml
+  - network-policy.yaml
+  - backup.yaml
+configMapGenerator:
+  - name: synapse-config
+    files:
+      - homeserver.yaml
+generatorOptions:
+  disableNameSuffixHash: true
+components:
+  - ../../components/app-baseline

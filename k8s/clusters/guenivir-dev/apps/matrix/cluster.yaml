@@ -1,0 +1,3 @@
+# Permanent: every account on this homeserver is @<name>:matrix-dev.cryptic-coders.net.
+# Dev doesn't federate; production gets its own name and federates.
+server_name: matrix-dev.cryptic-coders.net

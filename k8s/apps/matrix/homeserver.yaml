@@ -1,0 +1,28 @@
+# Synapse's shared settings. Three more files complete them at start:
+# cluster.yaml (server_name), the synapse-secrets Secret's secrets.yaml
+# (public_baseurl and the signing secrets) and database.yaml, written from
+# CloudNativePG's generated credentials.
+pid_file: /tmp/homeserver.pid
+report_stats: false
+listeners:
+  - port: 8008
+    type: http
+    tls: false
+    bind_addresses: ["0.0.0.0"]
+    # Behind the Tailscale proxy, which terminates TLS.
+    x_forwarded: true
+    resources:
+      - names: [client, federation]
+        compress: false
+media_store_path: /data/media_store
+max_upload_size: 50M
+signing_key_path: /data/keys/signing.key
+# Accounts are created by an admin with register_new_matrix_user, or later
+# through single sign-on; nobody can sign up on their own.
+enable_registration: false
+# Previews fetch arbitrary URLs from inside the cluster.
+url_preview_enabled: false
+# Lets other homeservers find this one through https://<server_name>, once a
+# cluster federates.
+serve_server_wellknown: true
+suppress_key_server_warning: true

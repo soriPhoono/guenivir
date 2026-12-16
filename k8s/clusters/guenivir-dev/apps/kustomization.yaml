@@ -5,3 +5,27 @@ kind: Kustomization
 resources:
   - ../../../apps
   - users/sphoono
+  - matrix
+patches:
+  - patch: |-
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: matrix-dev
+    target:
+      kind: Ingress
+      name: synapse
+      namespace: matrix
+  # Archives WAL and takes backups through the Barman Cloud plugin, to the
+  # ObjectStore in matrix/.
+  - patch: |-
+      - op: add
+        path: /spec/plugins
+        value:
+          - name: barman-cloud.cloudnative-pg.io
+            isWALArchiver: true
+            parameters:
+              barmanObjectName: synapse-db-b2
+    target:
+      kind: Cluster
+      name: synapse-db
+      namespace: matrix

@@ -1,0 +1,17 @@
+# This cluster's Matrix: its server name, the database's backups to the
+# cluster's B2 bucket, and the secrets. The Ingress hostname and the database's
+# backup plugin are patched in from ../kustomization.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: matrix
+resources:
+  - database-backup.yaml
+  - synapse-secrets.sops.yaml
+  - synapse-db-b2.sops.yaml
+  - synapse-restic.sops.yaml
+configMapGenerator:
+  - name: synapse-cluster
+    files:
+      - cluster.yaml
+generatorOptions:
+  disableNameSuffixHash: true

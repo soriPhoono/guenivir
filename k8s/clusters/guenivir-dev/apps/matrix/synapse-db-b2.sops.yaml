@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: synapse-db-b2
+  namespace: matrix
+stringData:
+  ACCESS_KEY_ID: ENC[AES256_GCM,data:vay+0kYoM1CkJ5I8ZhNpV2/Tpo6feyq25A==,iv:lTUW7rnESrm0cAEeJ1KzCsPCLVVz78t0lUVxsvBrJIc=,tag:4XRgdtdS0DpJ3pj0JJtrfA==,type:str]
+  ACCESS_SECRET_KEY: ENC[AES256_GCM,data:zEWeud/Lc8IS1s8m0KN3V/f5bGjWwHKbxgfwxZb0NQ==,iv:nKWdLQRawui0wvY6T09jCxKE2yyA/LXoU1klXAUguHA=,tag:k8fHDjbS3kncj9SYGOK9lw==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAzTWlLRndubEhrMnlsSXRQ
+        Si9QN01NM0ZWSVdkZURXc2VNcmJXUnFtcmo4CnIxSTVSU1hDbmE2cjNJVWNodlNv
+        ZzZpM1RCZ3VBSzRIZllqV3pEampPVk0KLS0tIENodDlCZklFVzBJSnZGWld5SVZS
+        ZnJYTFA1OVAyTEY5cjk1N28yVGEvMDAKKtSxSBb2a8GvoJILRx2TwaYvrJKuO+nK
+        lU5VW3PIYLrZVZcwF8EjTnm6RnTpzhFaO6uAahD82trpdmYwjg/eaw==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age14swy3g4r4mr87vzzv2ra4uru4q2k4a3eg4tq0pms8qfyept08yrs8tvvqx
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-16T01:40:24Z"
+  mac: ENC[AES256_GCM,data:qeo7V2VoceRy8gg4Ku4MZYh/6TTV7vBrR2K0ptTCmrsiE1tMV3Cn9smkR5na9Kn/15iiEVdNuERgZSpqPW/AhcuQgEZy7TlR4Y2mVsZDcVoxkgTdBGgyOwIUAboeo14PiOldfc1EkI+iSy+J3iMoaPEYe35rC6qfuZwhZ3UM2Ks=,iv:U7l50z9tIRvsk/+e5YTgvf1/bJzg0sucsGlBNisAc3U=,tag:0IaSMxZV7GDW99NZw3fiqQ==,type:str]
+  version: 3.13.3

@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: synapse-restic
+  namespace: matrix
+stringData:
+  RESTIC_REPOSITORY: ENC[AES256_GCM,data:GLauxkBsp2BqojGAalBlJJcQIogh6MhuNu0JSTLmmOQTqsJ+RucGcaxuHYX3dX/BbdwTqNxZ+CQU3eeHzmZFaByPkfhKS/GCD6iaVvYf9A12yg==,iv:hE6Yxru6JwW12ZxXfDdBXRowtVwy0c3ryEsrItRZcU4=,tag:HI69ch7laAq2Pox8OeE1Qw==,type:str]
+  RESTIC_PASSWORD: ENC[AES256_GCM,data:DNPyTR1ibGihjaPfod6ZNua9Q3mMhB+QLuNmlen9Tkm9Jl6BiKsKrWGQUL8=,iv:vnaa/3ImO7LSTL+GcB53lTXVRK3wAzjtLfdyaU44q3k=,tag:t88f07yJwLzecPHHEw0r4Q==,type:str]
+  AWS_ACCESS_KEY_ID: ENC[AES256_GCM,data:nMYWiUWyD6en3aEsK3dveRlYNsQlI9Ofdg==,iv:tK0bZV2XCvQkKY5PI4NvUI0jmAHtGGH3ZynF19AiT+s=,tag:aLctJWISPVjq+TLj6VSgyA==,type:str]
+  AWS_SECRET_ACCESS_KEY: ENC[AES256_GCM,data:YeiNNCQPz5wIwK4eW3+b++ZoQPq+QwVpKFDY8y0PsA==,iv:51YFR8EVUAR76z7DckqXXl/QVc146e0jRtHXMuFswjU=,tag:HdddOecXr5yAEk2D4ThPZw==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBYOEpjU2VuMkh6NjFtcWpi
+        cWNYUVpzTE1QZ2ZnVDhwTWsyV3FKZzVCUUM4CmRqK2NidHdjbldvWkN6OTV6NWov
+        U2ZBeG1VVWJQbW9jUkc3WFM0KytQbzAKLS0tIEtwTXlFOGpMZ1JRam1telQwTktm
+        aXNBU3NzMW1VYkVidHB0UklFY1ZwSVUKdvRQ19LSVQ6aVLfAy1Z0BWAv1i1cpBOk
+        WgkKXrOJOpcuK2Y/EJClLk9e7r2X5pxBGbNFyBJZnubSCV12xYkPHA==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age14swy3g4r4mr87vzzv2ra4uru4q2k4a3eg4tq0pms8qfyept08yrs8tvvqx
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-16T01:41:22Z"
+  mac: ENC[AES256_GCM,data:2P2oS0NomkvHKJqtWzFNKWntk2ffD8E6RlfcBvx6q8xPz+wt3NnVkBLvg+DES/zlFuUooD/0uQ3s3/P2dPTpAGZpn83Vq8UvMf39Mtb4+F3eZHeQwkrxS31QGN7F/tjSyj3j3Rb4HEFdXP9NIG8ds8rrcWiZKXCytYgH7f4MfUc=,iv:8PxwT3lbrNxOq/GbT645b9yXi+3aggj52NdHeTbpipM=,tag:3asGphadi0XLF6IhSionVA==,type:str]
+  version: 3.13.3
