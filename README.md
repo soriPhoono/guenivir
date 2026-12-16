@@ -399,9 +399,18 @@ files, which is why secrets go in `.env` rather than the environment. Its
 [Syncthing](https://syncthing.net) runs in the same pod on the vault volume,
 with its web UI at `syncthing-<user>-dev` and its sync port at
 `syncthing-sync-<user>-dev:22000`, both on the tailnet under the user's tag.
-Pair devices in the web UI, giving each one the address
-`tcp://syncthing-sync-<user>-dev:22000` on this side; the cluster can't dial
-out to the tailnet, so devices connect to it. Each cluster needs, in the
+Devices connect to it at `tcp://syncthing-sync-<user>-dev:22000`. Pods can't
+reach the tailnet, so for a device the cluster must dial itself, such as an
+introducer, the user's folder adds a Tailscale egress Service (see
+`vps-syncthing.yaml`) with a grant for the user's tag in the tailnet policy.
+The librarian sees only the synced folder's `Vault` directory, mounted at
+`/vault`; a `.stignore` on the volume (per device, not in Git) keeps everything
+else in the shared folder off the cluster:
+
+````text
+!/Vault
+*
+``` Each cluster needs, in the
 user's namespace:
 
 - `hermes-librarian-secrets`, whose keys become the agent's `.env`:
@@ -422,7 +431,7 @@ Registration is closed; create accounts with the shared secret:
 ```sh
 kubectl -n matrix exec -it deploy/synapse -- register_new_matrix_user \
   -c /secrets/secrets.yaml -u <name> http://localhost:8008
-```
+````
 
 Its PostgreSQL runs on [CloudNativePG](https://cloudnative-pg.io), whose Barman
 Cloud plugin archives WAL continuously and takes nightly base backups to B2,

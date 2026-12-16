@@ -13,9 +13,14 @@ spec:
             # agent can't rewrite its own config, memory or skills.
             - name: HERMES_WRITE_SAFE_ROOT
               value: /vault
+          # Only the Vault directory of the synced folder: the user's devices
+          # share a larger folder, and the agent sees nothing outside the
+          # vault. Syncthing's .stignore on the volume keeps the rest off the
+          # cluster too.
           volumeMounts:
             - name: vault
               mountPath: /vault
+              subPath: Vault
         # Same UID as the gateway, so both can write every note. Its config
         # and device key are on their own volume, out of the agent's reach.
         # No internet: devices dial in through the tailnet LoadBalancer, so
