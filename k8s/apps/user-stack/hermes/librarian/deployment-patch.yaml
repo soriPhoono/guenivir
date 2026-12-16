@@ -5,10 +5,6 @@ metadata:
   name: hermes
 spec:
   template:
-    metadata:
-      labels:
-        # Syncthing reaches public discovery and relay servers.
-        network.guenivir/internet: "true"
     spec:
       containers:
         - name: gateway
@@ -22,6 +18,8 @@ spec:
               mountPath: /vault
         # Same UID as the gateway, so both can write every note. Its config
         # and device key are on their own volume, out of the agent's reach.
+        # No internet: devices dial in through the tailnet LoadBalancer, so
+        # it needs no discovery or relay servers.
         - name: syncthing
           image: syncthing/syncthing:2.2.0
           env:
