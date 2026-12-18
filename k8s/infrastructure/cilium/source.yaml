@@ -10,4 +10,4 @@ spec:
     mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
     operation: copy
   ref:
-    tag: 1.20.5 # also read by terraform/flux.tf
+    tag: 1.20.6 # also read by terraform/flux.tf
