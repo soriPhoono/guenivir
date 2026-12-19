@@ -10,6 +10,12 @@ spec:
   configuration:
     developerConfiguration:
       featureGates: []
+    # User namespaces enforce the restricted pod security standard, which
+    # requires a seccomp profile that virt-launcher does not set by default.
+    seccompConfiguration:
+      virtualMachineInstanceProfile:
+        customProfile:
+          runtimeDefaultProfile: true
   # Running VMs keep their old virt-launcher after an upgrade until they
   # restart. Live migration would need storage every node can reach.
   workloadUpdateStrategy: {}

@@ -7,8 +7,9 @@
 # It enforces the restricted pod security standard on the app's Namespace and
 # closes the namespace: nothing in or out except DNS. Pods that need the
 # public internet opt in with the label network.guenivir/internet: "true".
-# VolSync's mover may always reach the internet, for backups to B2. The app
-# adds its own policies for what may connect to it and any in-cluster egress.
+# VolSync's mover may always reach the internet, for backups to B2, and so may
+# CDI's importer, for VM disk images. The app adds its own policies for what
+# may connect to it and any in-cluster egress.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 resources:
