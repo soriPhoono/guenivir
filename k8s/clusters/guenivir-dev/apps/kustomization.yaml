@@ -29,3 +29,17 @@ patches:
       kind: Cluster
       name: synapse-db
       namespace: matrix
+  # Dev's nested workers have room for only a small VPS per user.
+  - patch: |-
+      - op: replace
+        path: /spec/template/spec/domain/cpu/cores
+        value: 2
+      - op: replace
+        path: /spec/template/spec/domain/memory/guest
+        value: 4Gi
+      - op: replace
+        path: /spec/dataVolumeTemplates/0/spec/storage/resources/requests/storage
+        value: 30Gi
+    target:
+      kind: VirtualMachine
+      name: vps
