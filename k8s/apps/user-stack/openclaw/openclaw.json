@@ -53,7 +53,6 @@
     }
   },
   "plugins": {
-    "slots": { "memory": "openclaw-mem0" },
     "entries": {
       "openclaw-mem0": {
         "enabled": true,
