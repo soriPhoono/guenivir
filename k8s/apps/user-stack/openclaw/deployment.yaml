@@ -67,6 +67,85 @@ spec:
               mountPath: /tmp-volume
             - name: home
               mountPath: /home-volume
+        # Installs the openclaw-mem0 memory plugin on a fresh volume, or when
+        # MEM0_PLUGIN_VERSION changes. It runs before the gateway, which would
+        # otherwise hold the volume's lock. Installing also points
+        # plugins.slots.memory at it; the seeded config leaves that out, since
+        # a slot naming a missing plugin stops the gateway from starting.
+        - name: install-plugins
+          image: ghcr.io/openclaw/openclaw:2026.12.12-slim
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              installed=$(node /app/dist/index.js plugins list --json | node -e '
+                let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
+                  const j = JSON.parse(s), p = (j.plugins || j).find(x => x.id === "openclaw-mem0");
+                  process.stdout.write(p ? p.version : "");
+                });')
+              if [ "$installed" = "$MEM0_PLUGIN_VERSION" ]; then
+                echo "openclaw-mem0 $installed is installed"
+                exit 0
+              fi
+              echo "Installing openclaw-mem0 $MEM0_PLUGIN_VERSION (found: ${installed:-none})"
+              node /app/dist/index.js plugins install "npm:@mem0/openclaw-mem0@$MEM0_PLUGIN_VERSION" \
+                --force --pin --accept-capabilities
+          env:
+            - name: MEM0_PLUGIN_VERSION
+              value: 1.2.1
+            - name: HOME
+              value: /home/node
+            - name: OPENCLAW_CONFIG_DIR
+              value: /home/node/.openclaw
+            - name: XDG_CACHE_HOME
+              value: /home/node/.openclaw/.cache
+            - name: NODE_ENV
+              value: production
+            - name: MEM0_TELEMETRY
+              value: "false"
+            # The CLI validates the whole config, which refers to these.
+            - name: OPENCLAW_GATEWAY_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: openclaw-secrets
+                  key: OPENCLAW_GATEWAY_TOKEN
+            - name: OPENCLAW_PUBLIC_ORIGIN
+              valueFrom:
+                secretKeyRef:
+                  name: openclaw-secrets
+                  key: OPENCLAW_PUBLIC_ORIGIN
+            - name: MEM0_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: openclaw-secrets
+                  key: MEM0_API_KEY
+            - name: NINEROUTER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: openclaw-secrets
+                  key: 9ROUTER_API_KEY
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: home
+              mountPath: /home/node
+              subPath: node
+            - name: openclaw-home
+              mountPath: /home/node/.openclaw
+            - name: tmp-volume
+              mountPath: /tmp
+              subPath: gateway-tmp
       containers:
         - name: gateway
           image: ghcr.io/openclaw/openclaw:2026.12.12-slim

@@ -329,17 +329,15 @@ reach the cluster, the node network or the tailnet.
 
 Agents remember through the `openclaw-mem0` plugin, in Mem0's platform mode
 under the user `openclaw-foundry`, with a `MEM0_API_KEY` in
-`openclaw-secrets`. `openclaw.json` configures it, but a fresh volume has to
-install it once from the official npm package, which carries build provenance:
-
-```sh
-kubectl -n user-<user> exec deploy/openclaw -- node /app/dist/index.js \
-  plugins install npm:@mem0/openclaw-mem0@1.2.1 --force --pin
-```
-
-Then restart the pod. Its config grants it conversation access, which
-OpenClaw requires before a third-party plugin may recall or capture memories
-around each turn.
+`openclaw-secrets`. `openclaw.json` configures it, and the
+`install-plugins` init container installs it from the official npm package,
+which carries build provenance, whenever the volume lacks the version in
+`MEM0_PLUGIN_VERSION`. Its `--accept-capabilities` consents to the plugin's
+process-wide patches, which OpenClaw asks for before installing it. Installing
+also points `plugins.slots.memory` at it; the seeded config leaves that out,
+since a slot naming a plugin that isn't installed stops the gateway from
+starting. Its config grants it conversation access, which OpenClaw requires
+before a third-party plugin may recall or capture memories around each turn.
 
 ### 9router
 
