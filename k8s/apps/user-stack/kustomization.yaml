@@ -1,5 +1,6 @@
-# One user's own stack: OpenClaw (an SDLC pipeline) and 9router (inference,
-# with Headroom), in one namespace per user. A user's folder under
+# One user's own stack, in one namespace per user: OpenClaw (an SDLC
+# pipeline), 9router (inference, with Headroom), Hermes, and a VPS for the
+# user's own containers. A user's folder under
 # clusters/<cluster_name>/apps/users/<user>/ includes this, sets the namespace,
 # adds the app baseline and the user's secrets, and names the user's hostnames
 # and Tailscale tag, so only that user can reach their stack.
@@ -9,3 +10,4 @@ resources:
   - openclaw
   - 9router
   - hermes/librarian
+  - vps

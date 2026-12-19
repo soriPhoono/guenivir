@@ -1,0 +1,69 @@
+# Sized for production; a cluster can patch the CPU, memory and disk.
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: vps
+spec:
+  runStrategy: Always
+  dataVolumeTemplates:
+    - metadata:
+        name: vps-root
+      spec:
+        # Imported once, when the disk is created. After that the VPS keeps
+        # itself up to date with unattended-upgrades.
+        source:
+          http:
+            url: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
+        storage:
+          resources:
+            requests:
+              storage: 100Gi
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vps
+        network.guenivir/internet: "true" # Tailscale, apt and image registries
+    spec:
+      domain:
+        cpu:
+          cores: 4
+        memory:
+          guest: 8Gi
+        devices:
+          logSerialConsole: true # kubectl logs -l app.kubernetes.io/name=vps -c guest-console-log
+          disks:
+            - name: root
+              bootOrder: 1
+              disk:
+                bus: virtio
+            - name: cloud-init
+              disk:
+                bus: virtio
+            - name: config
+              disk:
+                bus: virtio
+            - name: secrets
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              masquerade: {}
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: root
+          dataVolume:
+            name: vps-root
+        - name: cloud-init
+          cloudInitNoCloud:
+            secretRef:
+              name: vps-cloud-init
+        - name: config
+          configMap:
+            name: vps-config
+            volumeLabel: VPS_CONFIG
+        - name: secrets
+          secret:
+            secretName: vps-tailscale
+            volumeLabel: VPS_SECRETS

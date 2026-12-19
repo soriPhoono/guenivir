@@ -1,0 +1,9 @@
+# Who sphoono's VPS belongs to. It reads these from a disk on every boot.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vps-config
+data:
+  user: sphoono # the login, for Tailscale SSH
+  hostname: vps-sphoono-dev
+  tag: tag:guenivir-user-sphoono # must be the OAuth client's tag

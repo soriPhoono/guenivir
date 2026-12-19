@@ -20,6 +20,9 @@ this repository.
 
 - Proxmox VE 8.4 or later, with the `Import` content type enabled on the image
   datastore (`local` by default).
+- Hardware virtualization on the Proxmox hosts. Workers pass the host CPU
+  through so that KubeVirt can run VMs, so a nested Proxmox, as on
+  `guenivir-dev`, needs nested virtualization and a `host-passthrough` CPU.
 - A Proxmox API token that can manage VMs, allocate datastore space and
   templates, and use the network bridge. Image downloads also need `Sys.Audit`
   and `Sys.Modify`.
@@ -86,7 +89,7 @@ nodes. To size one node differently, set its `cores` or `memory_mb` in
 
 | Profile        | Environment | Control plane | Worker         |
 | -------------- | ----------- | ------------- | -------------- |
-| `guenivir-dev` | `dev`       | 2 cores, 6 GB | 4 cores, 6 GB  |
+| `guenivir-dev` | `dev`       | 2 cores, 6 GB | 4 cores, 8 GB  |
 | `guenivir`     | `prod`      | 4 cores, 8 GB | 8 cores, 16 GB |
 
 ## Secrets
@@ -247,20 +250,63 @@ components:
 
 It enforces the restricted pod security standard on the namespace and closes
 it: Cilium blocks all traffic except DNS. Pods that need the public internet
-opt in with the label `network.guenivir/internet: "true"`, and VolSync's mover
-can always reach B2. The app adds only its own NetworkPolicies, such as letting
-the `tailscale` namespace reach its port.
+opt in with the label `network.guenivir/internet: "true"`. VolSync's mover can
+always reach B2, and CDI's importer can always download VM disk images. The app
+adds only its own NetworkPolicies, such as letting the `tailscale` namespace
+reach its port.
 
 ### Per-user stacks
 
 Each user gets their own stack, in their own namespace, from
 `k8s/apps/user-stack/`: OpenClaw, 9router, and Hermes agents with Syncthing
-beside the librarian. `k8s/clusters/<cluster_name>/apps/users/<user>/`
+beside the librarian, and a VPS for the user's own containers.
+`k8s/clusters/<cluster_name>/apps/users/<user>/`
 includes it, sets the namespace `user-<user>`, adds the app baseline and the
 user's secrets, and names the user's hostnames and Tailscale tag,
 `tag:guenivir-user-<user>`, so only that user can reach their stack. To add a
 user, copy another user's folder, change the names, create their secrets and
 add the folder to the cluster's `apps/kustomization.yaml`.
+
+### VPS
+
+`k8s/apps/user-stack/vps/` gives each user a VPS: a Debian 13 VM with Docker,
+run by [KubeVirt](https://kubevirt.io), that joins the tailnet as
+`vps-<user>-dev` with the user's tag. The user logs in to it with Tailscale SSH,
+so it needs no keys or passwords, and can use it as a Docker context:
+
+```sh
+ssh sphoono@vps-sphoono-dev
+docker context create vps --docker host=ssh://sphoono@vps-sphoono-dev
+```
+
+The VM has 4 cores, 8 GiB of memory and a 100 GiB disk; `guenivir-dev`'s
+`apps/kustomization.yaml` shrinks it to 2 cores, 4 GiB and 30 GiB. On first
+boot cloud-init installs Docker and Tailscale from their own repositories, and
+`unattended-upgrades` keeps the VPS up to date after that. On every boot,
+`vps-setup` reads the user's settings from two small disks: it sets the
+hostname, creates the user in the `docker` and `sudo` groups, and joins the
+tailnet if the VPS isn't already on it. Its output is in the VM's serial
+console log:
+
+```sh
+kubectl logs -n user-<user> -l app.kubernetes.io/name=vps -c guest-console-log
+```
+
+The user's folder holds the settings:
+
+- `vps-config.yaml`, the `vps-config` ConfigMap: the user's login name,
+  the VPS's hostname and the user's tag.
+- `vps-tailscale.sops.yaml`, the `vps-tailscale` Secret: under
+  `oauth-client-secret`, the secret of a Tailscale OAuth client. Create it in
+  the admin console under Settings, OAuth clients, with only the Auth Keys
+  write scope and only the tag `tag:guenivir-user-<user>`. It can then only add
+  devices with that tag, and since it never expires, a rebuilt VPS rejoins on
+  its own. Edit the encrypted file with `sops`.
+
+The tailnet policy in `tailscale-acl` must grant the user `tcp:22` on their tag
+and an `ssh` rule to log in as their user. A changed ConfigMap or Secret
+reaches the VPS when it restarts, with `virtctl restart vps -n user-<user>`.
+Deleting the VM deletes its disk too.
 
 ### OpenClaw
 
