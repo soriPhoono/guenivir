@@ -3,7 +3,7 @@ locals {
   node_sizes = {
     dev = {
       controlplane = { cores = 2, memory_mb = 6144 }
-      worker       = { cores = 4, memory_mb = 6144 }
+      worker       = { cores = 4, memory_mb = 8192 }
     }
     prod = {
       controlplane = { cores = 4, memory_mb = 8192 }
@@ -61,7 +61,9 @@ resource "proxmox_virtual_environment_vm" "node" {
 
   cpu {
     cores = coalesce(each.value.cores, local.node_sizes[each.value.role].cores)
-    type  = "x86-64-v2-AES"
+    # Workers pass the host CPU through, virtualization extensions included,
+    # so KubeVirt can use /dev/kvm. The control plane runs no VMs.
+    type = each.value.role == "worker" ? "host" : "x86-64-v2-AES"
   }
 
   memory {
