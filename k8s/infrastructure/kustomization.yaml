@@ -9,6 +9,7 @@ resources:
   - cloudflare
   - flux-web
   - gateway-api
+  - kubevirt
   - metrics-server
   - monitoring
   - snapshot-controller

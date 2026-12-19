@@ -1,0 +1,11 @@
+# KubeVirt runs virtual machines as pods, and CDI (the Containerized Data
+# Importer) fills their disks from images. This installs both operators; Flux
+# applies their custom resources from config/ through sync.yaml, since those
+# need the operators' CRDs. Workers pass their CPU through to the nodes, so
+# VMs use /dev/kvm.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - https://github.com/kubevirt/kubevirt/releases/download/v1.10.0/kubevirt-operator.yaml
+  - https://github.com/kubevirt/containerized-data-importer/releases/download/v1.67.0/cdi-operator.yaml
+  - sync.yaml

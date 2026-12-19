@@ -1,0 +1,15 @@
+# Asks the operator to deploy KubeVirt: virt-api and virt-controller, and
+# virt-handler on every node that can run VMs.
+apiVersion: kubevirt.io/v1
+kind: KubeVirt
+metadata:
+  name: kubevirt
+  namespace: kubevirt
+spec:
+  imagePullPolicy: IfNotPresent
+  configuration:
+    developerConfiguration:
+      featureGates: []
+  # Running VMs keep their old virt-launcher after an upgrade until they
+  # restart. Live migration would need storage every node can reach.
+  workloadUpdateStrategy: {}
