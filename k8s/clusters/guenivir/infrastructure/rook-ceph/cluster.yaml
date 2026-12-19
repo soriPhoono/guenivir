@@ -14,7 +14,7 @@ spec:
   chart:
     spec:
       chart: rook-ceph-cluster
-      version: v1.21.4 # keep in step with operator.yaml
+      version: v1.21.5 # keep in step with operator.yaml
       sourceRef:
         kind: HelmRepository
         name: rook-release
