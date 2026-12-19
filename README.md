@@ -28,11 +28,12 @@ this repository.
 
 ## Create the cluster
 
-Enter the dev shell with `nix develop` or direnv, then set the credentials:
+Enter the dev shell with `nix develop` or direnv, then store the Proxmox API
+token, in the form `user@realm!tokenid=secret`. The `guenivir-dev` profile sets
+the Proxmox URL, `PROXMOX_VE_ENDPOINT`; for `guenivir`, store that too:
 
 ```sh
-export PROXMOX_VE_ENDPOINT='https://pve.example:8006/'
-export PROXMOX_VE_API_TOKEN='user@realm!token=secret'
+secretspec set PROXMOX_VE_API_TOKEN
 ```
 
 The cluster's age key and the state passphrase come from SecretSpec, so create
