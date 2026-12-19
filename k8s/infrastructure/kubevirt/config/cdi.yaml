@@ -1,0 +1,27 @@
+# Asks the operator to deploy CDI. Disks are imported in the VM's namespace by
+# importer pods, which run where the VM will, so local volumes end up on the
+# VM's node (HonorWaitForFirstConsumer).
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: CDI
+metadata:
+  name: cdi
+spec:
+  imagePullPolicy: IfNotPresent
+  config:
+    featureGates:
+      - HonorWaitForFirstConsumer
+    # CDI's default limits are too small to convert a cloud image, and the
+    # importer is killed partway through.
+    podResourceRequirements:
+      requests:
+        cpu: 100m
+        memory: 60M
+      limits:
+        cpu: 750m
+        memory: 2Gi
+  infra:
+    nodeSelector:
+      kubernetes.io/os: linux
+  workload:
+    nodeSelector:
+      kubernetes.io/os: linux
