@@ -72,6 +72,9 @@ write_files:
       [Service]
       Type=oneshot
       ExecStart=/usr/local/sbin/vps-setup
+      # Retry if the network or Tailscale's API isn't reachable yet.
+      Restart=on-failure
+      RestartSec=15
       # Also to the serial console, which the virt-launcher pod logs.
       StandardOutput=journal+console
       StandardError=journal+console
