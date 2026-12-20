@@ -4,7 +4,7 @@ metadata:
   name: vps-tailscale
   namespace: user-sphoono
 stringData:
-  oauth-client-secret: ENC[AES256_GCM,data:gsRvhB8Om4kF33NHi6k9BwXGeZSvIgMBT2fFl74kigsLH3Y1,iv:ZlWivkkefRT1mz0VXDRXeAzlrWAv1FjYNVdZQebqaao=,tag:LGKGrxtwylULIjta0K/UAg==,type:str]
+  oauth-client-secret: ENC[AES256_GCM,data:Z1hLuH7TuLAH8wNOAbK24bHO2prjJLmjPmkY1iswwth2FpXrlToTq61gbql40gT3kUgJ+AltqB/qJcxQUieIJA==,iv:HCm/T+kkSGxxcEYxt6/Xdg9diMP6YhjbcgWUsPoSX/M=,tag:IUHkSEbyIQkh/s5cREYsLw==,type:str]
 sops:
   age:
     - enc: |
@@ -17,6 +17,6 @@ sops:
         -----END AGE ENCRYPTED FILE-----
       recipient: age14swy3g4r4mr87vzzv2ra4uru4q2k4a3eg4tq0pms8qfyept08yrs8tvvqx
   encrypted_regex: ^(data|stringData)$
-  lastmodified: "2026-12-19T23:01:47Z"
-  mac: ENC[AES256_GCM,data:jQPJv1Q8Oq/u7NwmfXz2VaSnbHHh0ojF0mAnDAb+XFh326x8Ewr/qMaEUmUh4s5snBAQYeRuRHCvPwIcpsAr90sY2cwMDtYBbbNb1IK1FfDk19iXj67Z0moXcXhyiMgaN57NjHVyTga74bfRi3QcsXYEfdvusTQ7ABh2+YAKsVo=,iv:No+2T6mT8r2L7LInsHUVkk8lCMNMk/kukt4j8wXM650=,tag:ydED3NBQYgnctFzqmDFcqw==,type:str]
+  lastmodified: "2026-12-20T02:05:22Z"
+  mac: ENC[AES256_GCM,data:2QaibGn3t4r4T5/v0dVHzYTtGpAJuqDyxBUVLSqXUOgI5yItYITOqTd3NPcuBZBFc4LlCVwV8mS1FJvqtF3kNqeweSWoUdnPij64bxuNS/POM6bgcBwEGcJly3r9z+B95Y9nmzTGxDCyKyGByZCKMhvvhjyclC41eu5YcITZjA0=,iv:HElxbRJ1V1IDkSZajgIJP2SsH/L5P2x1XZAPAcXWITU=,tag:76bR0KOKyWi72aL8aXSEQQ==,type:str]
   version: 3.13.3
