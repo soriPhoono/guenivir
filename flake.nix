@@ -21,10 +21,6 @@
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
     };
-    hermes-agent = {
-      url = "github:soriPhoono/hermes-agent/feat/nix-profile-bot-mode";
-      inputs.flake-parts.follows = "flake-parts";
-    };
     nixpkgs = {
       url = "github:nixos/nixpkgs/nixos-unstable";
     };
