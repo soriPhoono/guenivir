@@ -59,6 +59,15 @@ spec:
           cloudInitNoCloud:
             secretRef:
               name: vps-cloud-init
+            # The VM gets a new MAC address on every start, so match the NIC
+            # by name: cloud-init's default config pins the first boot's MAC.
+            networkData: |
+              version: 2
+              ethernets:
+                default:
+                  match:
+                    name: en*
+                  dhcp4: true
         - name: config
           configMap:
             name: vps-config
