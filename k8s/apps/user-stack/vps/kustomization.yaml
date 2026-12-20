@@ -1,9 +1,10 @@
 # Each user's VPS: a Debian VM with Docker that joins the tailnet as the user's
-# own device, for their containerized workloads. Every user's VPS boots from
-# the same cloud-init. The user's folder adds what differs per user, which the
-# VM reads from two small disks: the vps-config ConfigMap (the user, hostname
-# and Tailscale tag) and the vps-tailscale Secret (an OAuth client secret that
-# can only join devices with that tag).
+# own device and runs the user's stacks from the repository with Doco-CD.
+# Every user's VPS boots from the same cloud-init and runs the same
+# system/setup.sh. The user's folder adds what differs per user, which the VM
+# reads from two small disks: the vps-config ConfigMap (the user, hostname,
+# Tailscale tag and stacks folder) and the vps-secrets Secret (an OAuth client
+# secret that can only join devices with that tag, and the VPS's age key).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -12,5 +13,12 @@ secretGenerator:
   - name: vps-cloud-init
     files:
       - userdata=cloud-init.yaml
+    options:
+      disableNameSuffixHash: true # the VM refers to it by name
+configMapGenerator:
+  - name: vps-system
+    files:
+      - system/setup.sh
+      - system/compose.yaml
     options:
       disableNameSuffixHash: true # the VM refers to it by name

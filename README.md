@@ -283,10 +283,12 @@ The VM has 4 cores, 8 GiB of memory and a 100 GiB disk; `guenivir-dev`'s
 `apps/kustomization.yaml` shrinks it to 2 cores, 4 GiB and 30 GiB. On first
 boot cloud-init installs Docker and Tailscale from their own repositories, and
 `unattended-upgrades` keeps the VPS up to date after that. On every boot,
-`vps-setup` reads the user's settings from two small disks: it sets the
-hostname, creates the user in the `docker` and `sudo` groups, and joins the
-tailnet if the VPS isn't already on it. Its output is in the VM's serial
-console log:
+`vps-setup` mounts three small disks and runs `system/setup.sh` from the
+`vps-system` ConfigMap, so a change to it reaches every VPS when it restarts.
+It sets the hostname, creates the user in the `docker` and `sudo` groups,
+joins the tailnet if the VPS isn't already on it, and starts
+[Doco-CD](https://doco.cd), described under [Stacks](#stacks). Its output is
+in the VM's serial console log:
 
 ```sh
 kubectl logs -n user-<user> -l app.kubernetes.io/name=vps -c guest-console-log
@@ -294,19 +296,45 @@ kubectl logs -n user-<user> -l app.kubernetes.io/name=vps -c guest-console-log
 
 The user's folder holds the settings:
 
-- `vps-config.yaml`, the `vps-config` ConfigMap: the user's login name,
-  the VPS's hostname and the user's tag.
-- `vps-tailscale.sops.yaml`, the `vps-tailscale` Secret: under
-  `oauth-client-secret`, the secret of a Tailscale OAuth client. Create it in
-  the admin console under Settings, OAuth clients, with only the Auth Keys
-  write scope and only the tag `tag:guenivir-user-<user>`. It can then only add
-  devices with that tag, and since it never expires, a rebuilt VPS rejoins on
-  its own. Edit the encrypted file with `sops`.
+- `vps-config.yaml`, the `vps-config` ConfigMap: the user's login name, the
+  VPS's hostname, the user's tag and, under `stacks`, the user's stacks folder.
+  An optional `stacks-ref` makes Doco-CD follow another git reference than
+  `refs/heads/main`, to try a branch.
+- `vps-secrets.sops.yaml`, the `vps-secrets` Secret, edited with `sops`:
+  - `oauth-client-secret`: the secret of a Tailscale OAuth client. Create it in
+    the admin console under Settings, OAuth clients, with only the Auth Keys
+    write scope and only the tag `tag:guenivir-user-<user>`. It can then only
+    add devices with that tag, and since it never expires, a rebuilt VPS
+    rejoins on its own.
+  - `age-key`: the VPS's own age private key, from `age-keygen`, with which
+    Doco-CD decrypts the user's stack secrets. Its public key goes in the
+    user's rule in `.sops.yaml`.
 
 The tailnet policy in `tailscale-acl` must grant the user `tcp:22` on their tag
 and an `ssh` rule to log in as their user. A changed ConfigMap or Secret
 reaches the VPS when it restarts, with `virtctl restart vps -n user-<user>`.
-Deleting the VM deletes its disk too.
+Deleting the VM deletes its disk too, and nothing backs the disk up yet.
+
+### Stacks
+
+`stacks/<user>/` holds a user's Docker Compose projects, one per
+subdirectory, which Doco-CD on their VPS deploys. It checks the repository
+every minute, starts or updates each project whose files changed, and removes
+a project whose folder is deleted, keeping its volumes. `.doco-cd.yaml` in the
+folder sets this up; see Doco-CD's documentation for its other settings.
+Users change their folder through pull requests.
+
+Secrets go in SOPS-encrypted files such as `secrets.sops.env`, which a project
+reads with `env_file`. The user's rule in `.sops.yaml` encrypts everything in
+their folder to their VPS's key and the cluster's, so Doco-CD decrypts the
+files on the VPS and no other user's VPS can read them:
+
+```sh
+secretspec run -- sops stacks/<user>/<project>/secrets.sops.env
+```
+
+A new user needs a folder with a `.doco-cd.yaml`, a rule in `.sops.yaml`, and
+`stacks` in their `vps-config`.
 
 ### OpenClaw
 

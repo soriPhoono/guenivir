@@ -34,11 +34,11 @@
 
             gitleaks.enable = true;
 
-            # Refuse to commit a *.sops.yaml file that is not encrypted
+            # Refuse to commit a *.sops.yaml or *.sops.env file that is not encrypted
             sops-encrypted = {
               enable = true;
               name = "sops-encrypted";
-              files = "[^/]\\.sops\\.yaml$";
+              files = "[^/]\\.sops\\.(yaml|env)$";
               entry = toString (
                 pkgs.writeShellScript "sops-encrypted" ''
                   status=0

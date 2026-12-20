@@ -45,6 +45,9 @@ spec:
             - name: secrets
               disk:
                 bus: virtio
+            - name: system
+              disk:
+                bus: virtio
           interfaces:
             - name: default
               masquerade: {}
@@ -74,5 +77,9 @@ spec:
             volumeLabel: VPS_CONFIG
         - name: secrets
           secret:
-            secretName: vps-tailscale
+            secretName: vps-secrets
             volumeLabel: VPS_SECRETS
+        - name: system
+          configMap:
+            name: vps-system
+            volumeLabel: VPS_SYSTEM

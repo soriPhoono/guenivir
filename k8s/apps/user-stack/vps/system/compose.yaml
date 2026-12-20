@@ -1,0 +1,29 @@
+# Doco-CD deploys the user's folder of the repository: every compose project
+# under it that its .doco-cd.yaml lists or discovers. It decrypts SOPS files
+# with the VPS's own age key, so it can only read the user's secrets.
+# setup.sh sets STACKS_DIR and STACKS_REF from the vps-config ConfigMap.
+name: doco-cd
+services:
+  doco-cd:
+    image: ghcr.io/kimdre/doco-cd:0.142.0
+    restart: unless-stopped
+    environment:
+      TZ: Etc/UTC
+      DEPLOY_CONFIG_BASE_DIR: ${STACKS_DIR:?}
+      POLL_CONFIG: |
+        - url: https://github.com/soriPhoono/guenivir.git
+          reference: ${STACKS_REF:?}
+          interval: 60s
+      SOPS_AGE_KEY_FILE: /run/secrets/sops_age_key
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - data:/data
+    secrets:
+      - sops_age_key
+    cap_drop:
+      - ALL
+secrets:
+  sops_age_key:
+    file: /run/vps/secrets/age-key
+volumes:
+  data:
