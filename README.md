@@ -257,15 +257,14 @@ reach its port.
 
 ### Per-user stacks
 
-Each user gets their own stack, in their own namespace, from
-`k8s/apps/user-stack/`: OpenClaw, 9router, and Hermes agents with Syncthing
-beside the librarian, and a VPS for the user's own containers.
-`k8s/clusters/<cluster_name>/apps/users/<user>/`
-includes it, sets the namespace `user-<user>`, adds the app baseline and the
-user's secrets, and names the user's hostnames and Tailscale tag,
-`tag:guenivir-user-<user>`, so only that user can reach their stack. To add a
-user, copy another user's folder, change the names, create their secrets and
-add the folder to the cluster's `apps/kustomization.yaml`.
+Each user gets their own namespace, `user-<user>`, from `k8s/apps/user-stack/`:
+a VPS for the user's own containers, which runs the Docker Compose projects in
+their `stacks/<user>/` folder. `k8s/clusters/<cluster_name>/apps/users/<user>/`
+includes it, sets the namespace, adds the app baseline and the VPS's settings
+and secrets. Everything of the user's carries their Tailscale tag,
+`tag:guenivir-user-<user>`, so only that user can reach it. To add a user, copy
+another user's folder and stacks folder, change the names, create their
+secrets, and add the folder to the cluster's `apps/kustomization.yaml`.
 
 ### VPS
 
@@ -286,9 +285,15 @@ boot cloud-init installs Docker and Tailscale from their own repositories, and
 `vps-setup` mounts three small disks and runs `system/setup.sh` from the
 `vps-system` ConfigMap, so a change to it reaches every VPS when it restarts.
 It sets the hostname, creates the user in the `docker` and `sudo` groups,
-joins the tailnet if the VPS isn't already on it, and starts
-[Doco-CD](https://doco.cd), described under [Stacks](#stacks). Its output is
-in the VM's serial console log:
+joins the tailnet if the VPS isn't already on it, and starts the system stack,
+`system/compose.yaml`:
+
+- [Doco-CD](https://doco.cd) deploys the user's stacks, see [Stacks](#stacks).
+- [DockTail](https://docktail.org) publishes the containers labelled for it as
+  Tailscale Services, `https://<name>.<tailnet>.ts.net`, served by the VPS's
+  own tailscaled and tagged with the user's tag.
+
+Its output is in the VM's serial console log:
 
 ```sh
 kubectl logs -n user-<user> -l app.kubernetes.io/name=vps -c guest-console-log
@@ -301,19 +306,25 @@ The user's folder holds the settings:
   An optional `stacks-ref` makes Doco-CD follow another git reference than
   `refs/heads/main`, to try a branch.
 - `vps-secrets.sops.yaml`, the `vps-secrets` Secret, edited with `sops`:
-  - `oauth-client-secret`: the secret of a Tailscale OAuth client. Create it in
-    the admin console under Settings, OAuth clients, with only the Auth Keys
-    write scope and only the tag `tag:guenivir-user-<user>`. It can then only
-    add devices with that tag, and since it never expires, a rebuilt VPS
-    rejoins on its own.
+  - `oauth-client-id` and `oauth-client-secret`: a Tailscale OAuth client,
+    created in the admin console under Settings, Trust credentials, with only
+    the tag `tag:guenivir-user-<user>` and the scopes Keys: Auth Keys (write),
+    General: Services (write) and Devices: Core (write). The VPS joins the
+    tailnet with it, and DockTail manages the user's services with it. It can
+    only touch devices and services with that tag, and since it never expires,
+    a rebuilt VPS rejoins on its own.
   - `age-key`: the VPS's own age private key, from `age-keygen`, with which
     Doco-CD decrypts the user's stack secrets. Its public key goes in the
     user's rule in `.sops.yaml`.
 
-The tailnet policy in `tailscale-acl` must grant the user `tcp:22` on their tag
-and an `ssh` rule to log in as their user. A changed ConfigMap or Secret
-reaches the VPS when it restarts, with `virtctl restart vps -n user-<user>`.
-Deleting the VM deletes its disk too, and nothing backs the disk up yet.
+The tailnet policy in `tailscale-acl` must grant the user `tcp:22`, `tcp:80`
+and `tcp:443` on their tag, an `ssh` rule to log in as their user, and an
+auto-approver that lets the tag approve services with the same tag. A changed
+ConfigMap or Secret reaches the VPS when it restarts, with
+`virtctl restart vps -n user-<user>`. Deleting the VM deletes its disk too, and
+nothing backs the disk up yet. A rebuilt VPS joins the tailnet as a new device,
+so delete the old one in the admin console first, or the new one gets a `-1`
+suffix.
 
 ### Stacks
 
@@ -322,15 +333,28 @@ subdirectory, which Doco-CD on their VPS deploys. It checks the repository
 every minute, starts or updates each project whose files changed, and removes
 a project whose folder is deleted, keeping its volumes. `.doco-cd.yaml` in the
 folder sets this up; see Doco-CD's documentation for its other settings.
-Users change their folder through pull requests.
+Users change their folder through pull requests. Files a project mounts, such
+as configs and secrets, live beside its `compose.yaml`.
 
 Secrets go in SOPS-encrypted files such as `secrets.sops.env`, which a project
-reads with `env_file`. The user's rule in `.sops.yaml` encrypts everything in
-their folder to their VPS's key and the cluster's, so Doco-CD decrypts the
-files on the VPS and no other user's VPS can read them:
+reads with `env_file`, or `*.sops.pem` and the like, which it mounts as compose
+secrets. The user's rule in `.sops.yaml` encrypts everything in their folder to
+their VPS's key and the cluster's, so Doco-CD decrypts the files on the VPS and
+no other user's VPS can read them:
 
 ```sh
 secretspec run -- sops stacks/<user>/<project>/secrets.sops.env
+```
+
+A web UI goes on the tailnet with DockTail's labels on its container:
+
+```yaml
+labels:
+  docktail.service.enable: "true"
+  docktail.service.name: <app>-<user>-dev # unique on the tailnet
+  docktail.service.port: "<container port>"
+  docktail.service.service-port: "443" # HTTPS, with Tailscale's certificate
+  docktail.service.network: <the container's network>
 ```
 
 A new user needs a folder with a `.doco-cd.yaml`, a rule in `.sops.yaml`, and
@@ -338,23 +362,21 @@ A new user needs a folder with a `.doco-cd.yaml`, a rule in `.sops.yaml`, and
 
 ### OpenClaw
 
-`k8s/apps/user-stack/openclaw/` runs [OpenClaw](https://docs.openclaw.ai) as a
+`stacks/sphoono/openclaw/` runs [OpenClaw](https://docs.openclaw.ai) as a
 software factory: its agents clone the repositories its GitHub App is installed
 on, work on branches and open pull requests as the App's bot. Its Control UI is
-at `openclaw-<user>-dev` on the tailnet. Each user needs an `openclaw-secrets`
-Secret in their namespace, in
-`k8s/clusters/<cluster_name>/apps/users/<user>/openclaw-secrets.sops.yaml`:
+at `https://openclaw-<user>-dev.<tailnet>.ts.net`, and its only model provider
+is the user's 9router. `secrets.sops.env` holds:
 
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: openclaw-secrets
-  namespace: user-<user>
-stringData:
-  OPENCLAW_GATEWAY_TOKEN: <openssl rand -hex 32>
-  OPENCLAW_PUBLIC_ORIGIN: https://openclaw-<user>-dev.<tailnet>.ts.net
-  9ROUTER_API_KEY: <a 9router API key>
+```sh
+OPENCLAW_GATEWAY_TOKEN=<openssl rand -hex 32>
+OPENCLAW_PUBLIC_ORIGIN=https://openclaw-<user>-dev.<tailnet>.ts.net
+NINEROUTER_API_KEY=<a key from 9router's dashboard>
+MEM0_API_KEY=<a Mem0 platform API key>
+GIT_AUTHOR_NAME=<app slug>[bot]
+GIT_COMMITTER_NAME=<app slug>[bot]
+GIT_AUTHOR_EMAIL=<bot user id>+<app slug>[bot]@users.noreply.github.com
+GIT_COMMITTER_EMAIL=<bot user id>+<app slug>[bot]@users.noreply.github.com
 ```
 
 The agents act on GitHub as a GitHub App. Create one under your account's
@@ -362,51 +384,31 @@ developer settings with no webhook, Contents and Pull requests set to read and
 write, and installation limited to your account. Install it on the
 repositories the factory may work on, and generate a private key. Its bot's
 email is `<bot user id>+<app slug>[bot]@users.noreply.github.com`, where the id
-comes from `https://api.github.com/users/<app slug>[bot]`. Then add a second
-Secret, `openclaw-github-app.sops.yaml`:
+comes from `https://api.github.com/users/<app slug>[bot]`. `github-app.sops.env`
+holds `GITHUB_APP_ID` and `GITHUB_APP_INSTALLATION_ID` (from the
+installation's URL), and `github-app.sops.pem` the private key.
 
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: openclaw-github-app
-  namespace: user-<user>
-stringData:
-  GITHUB_APP_ID: "<App ID>"
-  GITHUB_APP_INSTALLATION_ID: "<installation ID, from the installation's URL>"
-  GIT_BOT_NAME: <app slug>[bot]
-  GIT_BOT_EMAIL: <bot user id>+<app slug>[bot]@users.noreply.github.com
-  private-key.pem: |
-    -----BEGIN RSA PRIVATE KEY-----
-    ...
-```
+Only the `token-server` container mounts the private key. It serves
+installation tokens, which expire within the hour, on `127.0.0.1:18790` in the
+gateway's network namespace; `git` and the agents fetch them with
+`github-token`, so the agents' shell never sees the key. The `-slim` image has
+neither `git` nor `curl` yet, which the agents and `github-token` need.
 
-Only the `token-server` sidecar mounts the private key. It serves installation
-tokens, which expire within the hour, on `127.0.0.1:18790` inside the pod;
-`git` and the agents fetch them with `github-token`, so the agents' shell
-never sees the key. Its volume is backed up nightly by VolSync, which needs an
-`openclaw-restic.sops.yaml` as described in
-[Backing up a volume](#backing-up-a-volume), with the repository
-`openclaw/openclaw-home`.
-
-`openclaw.json` and `AGENTS.md` only seed the volume on first start. After
-that, the copies on the volume are what OpenClaw uses, so changes made in the
-Control UI survive restarts. To reseed one after editing it here:
+`openclaw.json` and `AGENTS.md` only seed the `home` volume on first start.
+After that, the copies on the volume are what OpenClaw uses, so changes made
+in the Control UI survive restarts. To reseed one after editing it here, delete
+it on the VPS and run the seeding container again:
 
 ```sh
-kubectl -n user-<user> exec deploy/openclaw -- rm /home/node/.openclaw/openclaw.json
-kubectl -n user-<user> rollout restart deploy/openclaw
+docker exec openclaw-gateway-1 rm /home/node/.openclaw/openclaw.json
+docker start --attach openclaw-init-config-1 && docker restart openclaw-gateway-1
 ```
 
-The pod can reach the internet but no private address ranges, so agents can't
-reach the cluster, the node network or the tailnet.
-
 Agents remember through the `openclaw-mem0` plugin, in Mem0's platform mode
-under the user `openclaw-foundry`, with a `MEM0_API_KEY` in
-`openclaw-secrets`. `openclaw.json` configures it, and the
-`install-plugins` init container installs it from the official npm package,
-which carries build provenance, whenever the volume lacks the version in
-`MEM0_PLUGIN_VERSION`. Its `--accept-capabilities` consents to the plugin's
+under the user `openclaw-foundry`. `openclaw.json` configures it, and the
+one-off `install-plugins` container installs it from the official npm
+package, which carries build provenance, whenever the volume lacks the version
+in `MEM0_PLUGIN_VERSION`. Its `--accept-capabilities` consents to the plugin's
 process-wide patches, which OpenClaw asks for before installing it. Installing
 also points `plugins.slots.memory` at it; the seeded config leaves that out,
 since a slot naming a plugin that isn't installed stops the gateway from
@@ -415,96 +417,39 @@ before a third-party plugin may recall or capture memories around each turn.
 
 ### 9router
 
-`k8s/apps/user-stack/9router/` runs
-[9router](https://github.com/decolua/9router), an OpenAI-compatible router in
-front of the model providers and subscriptions configured in its dashboard, at
-`9router-<user>-dev` on the tailnet. Inside the user's namespace its API is
-`http://inference:20128/v1`, and every call needs one of its API keys.
-[Headroom](https://github.com/headroomlabs-ai/headroom), a sidecar in the same
-pod, compresses requests on the way; enable it in the dashboard under Endpoint,
-Token Saver, with `http://127.0.0.1:8787`. Its compression endpoint only answers
-callers on loopback, which is why it can't run as a separate Service. Each
-cluster needs a `9router-secrets` Secret in the user's namespace:
+`stacks/sphoono/9router/` runs [9router](https://github.com/decolua/9router),
+an OpenAI-compatible router in front of the model providers and subscriptions
+configured in its dashboard, at `https://9router-<user>-dev.<tailnet>.ts.net`.
+The user's other stacks reach its API at `http://9router:20128/v1` by joining
+the external `inference` network, and every call needs one of its API keys.
+[Headroom](https://github.com/headroomlabs-ai/headroom) shares 9router's
+network namespace and compresses requests on the way; enable it in the
+dashboard under Endpoint, Token Saver, with `http://127.0.0.1:8787`. Its
+compression endpoint only answers callers on loopback. `secrets.sops.env`
+holds:
 
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: 9router-secrets
-  namespace: user-<user>
-stringData:
-  JWT_SECRET: <random>
-  API_KEY_SECRET: <random>
-  MACHINE_ID_SALT: <random>
-  INITIAL_PASSWORD: <first dashboard login only>
+```sh
+JWT_SECRET=<random>
+API_KEY_SECRET=<random>
+MACHINE_ID_SALT=<random>
+INITIAL_PASSWORD=<first dashboard login only>
 ```
 
 Set all three random values: 9router's defaults are public strings, which
-would let anyone forge its API keys or sessions. Its database is backed up
-nightly, which needs a `9router-restic` Secret with the repository
-`9router/9router-data`, see [Backing up a volume](#backing-up-a-volume).
-
-### Hermes
-
-`k8s/apps/user-stack/hermes/` runs [Hermes](https://github.com/soriPhoono/hermes-agent)
-agents, each a gateway with its own Matrix bot, volume and backup. `base/` is
-one agent; each agent is an overlay beside it that adds the name suffix
-`-<agent>`, replaces the `agent` instance label, and supplies its `config.yaml`
-and `SOUL.md`. Both are replaced from Git on every start. Models come from the
-user's 9router. The bots run with end-to-end encryption required, because
-Element encrypts DMs and private rooms by default.
-
-The image is built from the fork by Nix (`nix/modules/images.nix`) and pushed
-to `ghcr.io/soriphoono/guenivir-hermes` by the `images` workflow whenever
-`flake.lock` changes. It runs as UID 10000 from the start; upstream's image
-starts as root, which Pod Security `restricted` forbids. After a push, set the
-new tag in `base/deployment.yaml`.
-
-The first agent, `librarian/`, is the only one that writes the user's Obsidian
-vault: people and other agents ask it over Matrix, so writes go through one
-agent instead of racing. It has file tools only (no shell, code, browser or
-web), and `HERMES_WRITE_SAFE_ROOT` confines its writes to `/vault`. Its reads
-are not confined: it can read anything in its own container except `.env`
-files, which is why secrets go in `.env` rather than the environment. Its
-`SOUL.md` carries the vault's rules: never delete, never write the journal or
-`99 - Meta`.
-
-[Syncthing](https://syncthing.net) runs in the same pod on the vault volume,
-with its web UI at `syncthing-<user>-dev` and its sync port at
-`syncthing-sync-<user>-dev:22000`, both on the tailnet under the user's tag.
-Devices connect to it at `tcp://syncthing-sync-<user>-dev:22000`. Pods can't
-reach the tailnet, so for a device the cluster must dial itself, such as an
-introducer, the user's folder adds a Tailscale egress Service (see
-`vps-syncthing.yaml`) with a grant for the user's tag in the tailnet policy.
-The librarian sees only the synced folder's `Vault` directory, mounted at
-`/vault`; a `.stignore` on the volume (per device, not in Git) keeps everything
-else in the shared folder off the cluster:
-
-````text
-!/Vault
-*
-``` Each cluster needs, in the
-user's namespace:
-
-- `hermes-librarian-secrets`, whose keys become the agent's `.env`:
-  `MATRIX_ACCESS_TOKEN` for the bot, `NINEROUTER_API_KEY` (a key of its own
-  from 9router's dashboard), and later `MATRIX_RECOVERY_KEY`;
-- `hermes-librarian-restic` (repository `user-<user>/hermes-data-librarian`) and
-  `vault-restic` (repository `user-<user>/vault-librarian`), see
-  [Backing up a volume](#backing-up-a-volume).
+would let anyone forge its API keys or sessions.
 
 ### Matrix
 
 `k8s/apps/matrix/` runs a [Synapse](https://github.com/element-hq/synapse)
 homeserver that every tailnet member shares, at `matrix-dev` on `guenivir-dev`,
 with the permanent server name `matrix-dev.cryptic-coders.net`. It is also the
-bus the agents talk over: each Hermes and OpenClaw agent gets a bot account.
+bus the agents talk over: each agent gets a bot account.
 Registration is closed; create accounts with the shared secret:
 
 ```sh
 kubectl -n matrix exec -it deploy/synapse -- register_new_matrix_user \
   -c /secrets/secrets.yaml -u <name> http://localhost:8008
-````
+```
 
 Its PostgreSQL runs on [CloudNativePG](https://cloudnative-pg.io), whose Barman
 Cloud plugin archives WAL continuously and takes nightly base backups to B2,
@@ -556,8 +501,6 @@ repository:
 - `tag:guenivir-admin`: tailnet admins, such as Grafana.
 - `tag:guenivir-member`: every tailnet member, for shared services.
 - `tag:guenivir-user-<name>`: one user's own stack, for that user alone.
-- `tag:guenivir-private`: the owner alone, for OpenClaw and 9router until they
-  move into the owner's per-user stack.
 
 Tailscale binds a device's tags when it first joins, so the operator doesn't
 re-tag a running proxy. After changing the annotation, delete the Ingress and

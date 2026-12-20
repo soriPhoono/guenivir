@@ -28,8 +28,10 @@ else
     --auth-key="${secret}?ephemeral=false&preauthorized=true"
 fi
 
-# Doco-CD deploys the user's stacks folder from the repository.
+# The system stack: Doco-CD deploys the user's stacks folder from the
+# repository, and DockTail publishes their web UIs on the tailnet.
+VPS_TAG=$tag
 STACKS_DIR=$(cat /run/vps/config/stacks)
 STACKS_REF=$(cat /run/vps/config/stacks-ref 2>/dev/null || echo refs/heads/main)
-export STACKS_DIR STACKS_REF
+export VPS_TAG STACKS_DIR STACKS_REF
 docker compose --file /run/vps/system/compose.yaml up --detach --remove-orphans
