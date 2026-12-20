@@ -1,0 +1,152 @@
+# OpenClaw, an agent gateway used as a software factory: agents clone the repos
+# its GitHub App can reach, work on branches and open pull requests. Its only
+# model provider is 9router, on the shared "inference" network. The Control UI
+# is https://openclaw-sphoono-dev.<tailnet>.ts.net, published by DockTail.
+x-openclaw: &openclaw
+  image: ghcr.io/openclaw/openclaw:2026.12.12-slim
+  user: "1000:1000"
+  env_file: secrets.sops.env
+  environment: &openclaw-env
+    HOME: /home/node
+    OPENCLAW_CONFIG_DIR: /home/node/.openclaw
+    XDG_CACHE_HOME: /home/node/.openclaw/.cache
+    NODE_ENV: production
+    # The mem0 plugin reports anonymous usage to PostHog unless told not to.
+    MEM0_TELEMETRY: "false"
+  volumes:
+    - home:/home/node/.openclaw
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+services:
+  # Seeds the config and the agents' instructions on a fresh volume only.
+  # Afterwards the volume's copy is the source of truth, so changes made in
+  # the Control UI survive; delete the file on the volume to reseed it.
+  init-config:
+    !!merge <<: *openclaw
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -eu
+        [ -f ~/.openclaw/openclaw.json ] || cp /seed/openclaw.json ~/.openclaw/openclaw.json
+        mkdir -p ~/.openclaw/workspace
+        [ -f ~/.openclaw/workspace/AGENTS.md ] || cp /seed/AGENTS.md ~/.openclaw/workspace/AGENTS.md
+    env_file: []
+    volumes:
+      - home:/home/node/.openclaw
+      - ./openclaw.json:/seed/openclaw.json:ro
+      - ./AGENTS.md:/seed/AGENTS.md:ro
+    network_mode: none
+  # Installs the openclaw-mem0 memory plugin on a fresh volume, or when
+  # MEM0_PLUGIN_VERSION changes, before the gateway takes the volume's lock.
+  # Installing also points plugins.slots.memory at it; the seeded config
+  # leaves that out, since a slot naming a missing plugin stops the gateway.
+  install-plugins:
+    !!merge <<: *openclaw
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -eu
+        installed=$$(node /app/dist/index.js plugins list --json | node -e '
+          let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
+            const j = JSON.parse(s), p = (j.plugins || j).find(x => x.id === "openclaw-mem0");
+            process.stdout.write(p ? p.version : "");
+          });')
+        if [ "$$installed" = "$$MEM0_PLUGIN_VERSION" ]; then
+          echo "openclaw-mem0 $$installed is installed"
+          exit 0
+        fi
+        echo "Installing openclaw-mem0 $$MEM0_PLUGIN_VERSION (found: $${installed:-none})"
+        node /app/dist/index.js plugins install "npm:@mem0/openclaw-mem0@$$MEM0_PLUGIN_VERSION" \
+          --force --pin --accept-capabilities
+    environment:
+      !!merge <<: *openclaw-env
+      MEM0_PLUGIN_VERSION: 1.2.1
+    depends_on:
+      init-config:
+        condition: service_completed_successfully
+  gateway:
+    !!merge <<: *openclaw
+    restart: unless-stopped
+    # tini reaps the processes that CLI commands and agent tools leave behind.
+    entrypoint: ["/usr/bin/tini", "--"]
+    command: ["node", "/app/dist/index.js", "gateway", "run"]
+    environment:
+      !!merge <<: *openclaw-env
+      # github-token prints a GitHub App installation token.
+      PATH: /opt/foundry/bin:/home/node/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      # git asks the token server for a fresh installation token whenever it
+      # needs one, so no token is written to the volume.
+      GIT_CONFIG_COUNT: "2"
+      GIT_CONFIG_KEY_0: credential.https://github.com.helper
+      GIT_CONFIG_VALUE_0: '!f() { test "$$1" = get || exit 0; echo username=x-access-token; echo "password=$$(github-token)"; }; f'
+      GIT_CONFIG_KEY_1: push.autoSetupRemote
+      GIT_CONFIG_VALUE_1: "true"
+    volumes:
+      - home:/home/node/.openclaw
+      - ./github-token:/opt/foundry/bin/github-token:ro
+    # The gateway with plugins loaded reaches its own memory-pressure warning
+    # at about 2.4 GiB, counting page cache.
+    mem_limit: 4g
+    cpus: 2
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('http').get('http://127.0.0.1:18789/healthz', r => { let b = ''; r.on('data', d => b += d); r.on('end', () => { try { process.exit(r.statusCode < 400 && JSON.parse(b).ok === true ? 0 : 1); } catch { process.exit(1); } }); }).on('error', () => process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      # Preparing plugins on start took over 4 minutes with openclaw-mem0.
+      start_period: 10m
+    networks:
+      - default
+      - inference
+    labels:
+      docktail.service.enable: "true"
+      docktail.service.name: openclaw-sphoono-dev
+      docktail.service.port: "18789"
+      docktail.service.service-port: "443"
+      docktail.service.network: openclaw
+    depends_on:
+      install-plugins:
+        condition: service_completed_successfully
+  # Holds the GitHub App's private key and hands the gateway short-lived
+  # installation tokens on 127.0.0.1:18790, in the gateway's network
+  # namespace. The gateway never sees the key.
+  token-server:
+    image: ghcr.io/openclaw/openclaw:2026.12.12-slim
+    restart: unless-stopped
+    user: "1000:1000"
+    network_mode: service:gateway
+    entrypoint: ["node", "/opt/foundry/token-server.mjs"]
+    command: []
+    env_file: github-app.sops.env # GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID
+    volumes:
+      - ./token-server.mjs:/opt/foundry/token-server.mjs:ro
+    secrets:
+      - source: github-app-key
+        target: /var/run/github-app/private-key.pem
+    mem_limit: 128m
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+secrets:
+  github-app-key:
+    file: github-app.sops.pem
+networks:
+  # A fixed subnet, so openclaw.json can trust only the bridge's gateway
+  # address, from which DockTail's tailscaled proxies the Control UI.
+  default:
+    name: openclaw
+    ipam:
+      config:
+        - subnet: 172.31.255.0/24
+          gateway: 172.31.255.1
+  inference:
+    external: true
+volumes:
+  home:

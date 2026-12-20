@@ -1,77 +1,13 @@
 # sphoono's own stack, from the user-stack template. Only sphoono can reach it:
-# its proxies carry tag:guenivir-user-sphoono, which the tailscale-acl policy
-# grants to sphoono alone.
+# the VPS and its services carry tag:guenivir-user-sphoono, which the
+# tailscale-acl policy grants to sphoono alone.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: user-sphoono
 resources:
   - ../../../../../apps/user-stack
   - namespace.yaml
-  - openclaw-secrets.sops.yaml
-  - openclaw-github-app.sops.yaml
-  - openclaw-restic.sops.yaml
-  - 9router-secrets.sops.yaml
-  - 9router-restic.sops.yaml
-  - hermes-librarian-secrets.sops.yaml
-  - hermes-librarian-restic.sops.yaml
-  - vault-restic.sops.yaml
-  - vps-syncthing.yaml
   - vps-config.yaml
   - vps-secrets.sops.yaml
 components:
   - ../../../../../components/app-baseline
-patches:
-  - patch: |-
-      - op: replace
-        path: /spec/tls/0/hosts/0
-        value: openclaw-sphoono-dev
-      - op: add
-        path: /metadata/annotations
-        value:
-          tailscale.com/tags: tag:guenivir-user-sphoono
-    target:
-      kind: Ingress
-      name: openclaw
-  - patch: |-
-      - op: replace
-        path: /spec/tls/0/hosts/0
-        value: 9router-sphoono-dev
-      - op: add
-        path: /metadata/annotations
-        value:
-          tailscale.com/tags: tag:guenivir-user-sphoono
-    target:
-      kind: Ingress
-      name: dashboard
-  - patch: |-
-      - op: replace
-        path: /spec/tls/0/hosts/0
-        value: syncthing-sphoono-dev
-      - op: add
-        path: /metadata/annotations
-        value:
-          tailscale.com/tags: tag:guenivir-user-sphoono
-    target:
-      kind: Ingress
-      name: syncthing-librarian
-  # The sync protocol on the tailnet, for sphoono's devices and sphoono-vps.
-  - patch: |-
-      - op: add
-        path: /metadata/annotations
-        value:
-          tailscale.com/hostname: syncthing-sync-sphoono-dev
-          tailscale.com/tags: tag:guenivir-user-sphoono
-    target:
-      kind: Service
-      name: syncthing-sync-librarian
-  # Only sphoono may ask the librarian for anything. Other agents' bots join
-  # this list as they arrive.
-  - patch: |-
-      - op: add
-        path: /spec/template/spec/containers/0/env/-
-        value:
-          name: MATRIX_ALLOWED_USERS
-          value: "@sphoono:matrix-dev.cryptic-coders.net"
-    target:
-      kind: Deployment
-      name: hermes-librarian

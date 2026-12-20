@@ -1,0 +1,83 @@
+# 9router, the inference router: one OpenAI-compatible endpoint in front of
+# the model providers and subscriptions configured in its dashboard, with
+# combos for fallback. Headroom compresses requests on the way, and 9router
+# fails open if it is down. Other stacks reach the API at
+# http://9router:20128/v1 on the shared "inference" network; the dashboard is
+# https://9router-sphoono-dev.<tailnet>.ts.net, published by DockTail.
+services:
+  9router:
+    image: decolua/9router:0.6.3
+    restart: unless-stopped
+    # The image starts as root only to fix ownership; the volume already
+    # belongs to node, so run as node directly.
+    user: "1000:1000"
+    working_dir: /app
+    entrypoint: ["node", "custom-server.js"]
+    command: []
+    env_file: secrets.sops.env # JWT_SECRET, API_KEY_SECRET, MACHINE_ID_SALT, INITIAL_PASSWORD
+    environment:
+      DATA_DIR: /app/data
+      HOME: /tmp/home
+      HOSTNAME: 0.0.0.0
+      PORT: "20128"
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Request logs hold prompts and code.
+      ENABLE_REQUEST_LOGS: "false"
+      # Every /v1 call needs one of 9router's API keys.
+      REQUIRE_API_KEY: "true"
+      # The dashboard is only reached over HTTPS, through Tailscale.
+      AUTH_COOKIE_SECURE: "true"
+      # Headroom shares this container's network namespace, and its
+      # /v1/compress only answers loopback callers.
+      HEADROOM_URL: http://127.0.0.1:8787
+    volumes:
+      - data:/app/data # SQLite: providers and logins, combos, API keys, usage
+    mem_limit: 1g
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=1000,gid=1000
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - inference
+    labels:
+      docktail.service.enable: "true"
+      docktail.service.name: 9router-sphoono-dev
+      docktail.service.port: "20128"
+      docktail.service.service-port: "443"
+      docktail.service.network: inference
+  # Headroom compresses tool output, JSON and code before 9router forwards a
+  # request. Offline mode keeps it from making outbound connections. The code
+  # image adds code-aware compression; the slim images can't run the proxy.
+  headroom:
+    image: ghcr.io/headroomlabs-ai/headroom:0.46.0-code-nonroot@sha256:d424ead86d2fbf82a2d3909c76102bbadd1279757bbb05292ca1015f256aa41c
+    restart: unless-stopped
+    network_mode: service:9router
+    command: ["--host", "127.0.0.1", "--port", "8787"]
+    environment:
+      HEADROOM_TELEMETRY: "off"
+      HEADROOM_UPDATE_CHECK: "off"
+      HEADROOM_OFFLINE: "1"
+      HOME: /home/nonroot
+    # Idles at about 125-300 MiB; compression grows with request size.
+    mem_limit: 768m
+    read_only: true
+    tmpfs:
+      - /tmp
+      # Compressed originals, kept so they can be retrieved; losing them on
+      # restart only costs that.
+      - /home/nonroot:size=2g,uid=1000,gid=1000
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+networks:
+  # Shared with the user's other stacks, which join it as an external network.
+  inference:
+    name: inference
+volumes:
+  data:

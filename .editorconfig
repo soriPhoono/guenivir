@@ -12,3 +12,7 @@ insert_final_newline = true
 [*.md]
 indent_size = unset
 trim_trailing_whitespace = false
+
+# sops writes encrypted binary files (keys, certificates) as tab-indented JSON.
+[*.sops.{pem,key,crt}]
+indent_style = unset
