@@ -17,7 +17,7 @@ resources:
   - vault-restic.sops.yaml
   - vps-syncthing.yaml
   - vps-config.yaml
-  - vps-tailscale.sops.yaml
+  - vps-secrets.sops.yaml
 components:
   - ../../../../../components/app-baseline
 patches:

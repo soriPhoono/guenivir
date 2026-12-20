@@ -1,6 +1,6 @@
 #cloud-config
-# Installs Docker and Tailscale from their own repositories, then vps-setup
-# applies the user's settings on every boot.
+# Installs Docker and Tailscale from their own repositories. On every boot,
+# vps-setup mounts the settings disks and runs setup.sh from the system disk.
 # vps-setup sets the hostname; don't reset it to the VM's name.
 preserve_hostname: true
 # No default "debian" user: vps-setup creates the VPS's user.
@@ -29,45 +29,23 @@ write_files:
     permissions: "0755"
     content: |
       #!/bin/sh
-      # Applies the user's settings from the VPS_CONFIG and VPS_SECRETS
-      # disks. It runs on every boot, so a changed vps-config takes effect
-      # when the VM restarts.
+      # Mounts the VPS_CONFIG, VPS_SECRETS and VPS_SYSTEM disks and runs the
+      # system disk's setup.sh, which applies the user's settings. Only this
+      # bootstrap is written once; setup.sh changes with the cluster.
       set -eu
 
-      for disk in config:VPS_CONFIG secrets:VPS_SECRETS; do
+      for disk in config:VPS_CONFIG secrets:VPS_SECRETS system:VPS_SYSTEM; do
         dir="/run/vps/${disk%%:*}"
         mkdir -p "$dir"
         mountpoint -q "$dir" || mount -o ro "/dev/disk/by-label/${disk#*:}" "$dir"
       done
-      user=$(cat /run/vps/config/user)
-      hostname=$(cat /run/vps/config/hostname)
-      tag=$(cat /run/vps/config/tag)
-
-      hostnamectl set-hostname "$hostname"
-
-      # The user runs Docker and administers the VPS; Tailscale SSH logs
-      # them in without a password or key.
-      id "$user" >/dev/null 2>&1 ||
-        useradd --create-home --shell /bin/bash --groups docker,sudo "$user"
-      echo "$user ALL=(ALL) NOPASSWD:ALL" >/etc/sudoers.d/90-vps-user
-      chmod 0440 /etc/sudoers.d/90-vps-user
-
-      # Join the tailnet once, as a permanent device with the user's tag.
-      # The device's key stays on the disk, so later boots only update the
-      # hostname.
-      if tailscale status >/dev/null 2>&1; then
-        tailscale set --ssh --hostname="$hostname"
-      else
-        secret=$(cat /run/vps/secrets/oauth-client-secret)
-        tailscale up --ssh --hostname="$hostname" --advertise-tags="$tag" \
-          --auth-key="${secret}?ephemeral=false&preauthorized=true"
-      fi
+      exec sh /run/vps/system/setup.sh
   - path: /etc/systemd/system/vps-setup.service
     content: |
       [Unit]
       Description=Apply the VPS user's settings
       Wants=network-online.target
-      After=network-online.target tailscaled.service
+      After=network-online.target tailscaled.service docker.service
 
       [Service]
       Type=oneshot

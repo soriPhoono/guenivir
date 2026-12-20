@@ -1,0 +1,9 @@
+# Deploys every compose project in this folder, one per subdirectory, and
+# removes a project whose folder is deleted. Its volumes stay.
+name: sphoono
+working_dir: stacks/sphoono # relative to the repository's root
+auto_discovery:
+  enabled: true
+  depth: 1
+  delete: true
+  remove_volumes: false
