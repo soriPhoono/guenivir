@@ -6,7 +6,7 @@
   statix,
   deadnix,
   nix-output-monitor,
-  nixfmt-rfc-style,
+  nixfmt,
   markdownlint-cli,
   opentofu,
   talosctl,
@@ -16,18 +16,11 @@
   sops,
   age,
   secretspec,
-  writeShellScriptBin,
   treefmt-wrapper ? null,
   dev-process ? null,
   pre-commit ? null,
 }:
 let
-  scripts = {
-    rename-project = writeShellScriptBin "rename-project" ''
-      find $1 \( -type d -name .git -prune \) -o -type f -print0 | xargs -0 sed -i "s/templates/$2/g"
-    '';
-  };
-
   env = {
     SECRETSPEC_PROFILE = "guenivir-dev"; # Pass `-P guenivir` for production
   };
@@ -35,8 +28,7 @@ in
 mkShell {
 
   packages =
-    (lib.attrValues scripts)
-    ++ (lib.optional (treefmt-wrapper != null) treefmt-wrapper)
+    (lib.optional (treefmt-wrapper != null) treefmt-wrapper)
     ++ (lib.optional (dev-process != null) dev-process)
     ++ [
       # -- NIX UTILS --
@@ -44,7 +36,7 @@ mkShell {
       statix # Lints and suggestions for the nix programming language
       deadnix # Find and remove unused code in .nix source files
       nix-output-monitor # Processes output of Nix commands to show helpful and pretty information
-      nixfmt-rfc-style # An opinionated formatter for Nix
+      nixfmt # An opinionated formatter for Nix
 
       # -- GIT RELATED UTILS --
       # commitizen # Tool to create committing rules for projects, auto bump versions, and generate changelogs
