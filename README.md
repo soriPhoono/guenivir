@@ -89,7 +89,7 @@ nodes. To size one node differently, set its `cores` or `memory_mb` in
 
 | Profile        | Environment | Control plane | Worker         |
 | -------------- | ----------- | ------------- | -------------- |
-| `guenivir-dev` | `dev`       | 2 cores, 6 GB | 4 cores, 8 GB  |
+| `guenivir-dev` | `dev`       | 2 cores, 8 GB | 8 cores, 14 GB |
 | `guenivir`     | `prod`      | 4 cores, 8 GB | 8 cores, 16 GB |
 
 ## Secrets
