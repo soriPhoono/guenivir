@@ -61,7 +61,8 @@ services:
       docktail.service.service-port: "443"
       docktail.service.network: inference
   # Sets up a fresh 9router once it is healthy: the API key other stacks use,
-  # Headroom, and a combo of OpenCode's free models. See seed.mjs. On a
+  # the Headroom, Caveman and Ponytail token savers, and a combo of OpenCode's
+  # free models. See seed.mjs. On a
   # 9router that is already set up it exits straight away.
   seed:
     image: decolua/9router:0.6.3

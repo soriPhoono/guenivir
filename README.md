@@ -450,7 +450,8 @@ would let anyone forge its API keys or sessions.
 
 The one-off `seed` container sets up a fresh 9router once it is healthy. It
 registers `NINEROUTER_API_KEY` as an API key, the one the user's other stacks
-call 9router with, turns on Headroom, and creates the `factory-coding` combo
+call 9router with, turns on the Token Saver's Headroom, Caveman (terse output)
+and Ponytail (minimal code), and creates the `factory-coding` combo
 from the OpenCode free models that can call tools, as OpenCode Zen lists them
 at that moment. These need no provider or login. 9router creates API keys with
 random values, so `seed.mjs` adds the key by exporting the database, adding it
