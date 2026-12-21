@@ -391,8 +391,7 @@ installation's URL), and `github-app.sops.pem` the private key.
 Only the `token-server` container mounts the private key. It serves
 installation tokens, which expire within the hour, on `127.0.0.1:18790` in the
 gateway's network namespace; `git` and the agents fetch them with
-`github-token`, so the agents' shell never sees the key. The `-slim` image has
-neither `git` nor `curl` yet, which the agents and `github-token` need.
+`github-token`, so the agents' shell never sees the key.
 
 `openclaw.json` and `AGENTS.md` only seed the `home` volume on first start.
 After that, the copies on the volume are what OpenClaw uses, so changes made
