@@ -537,7 +537,9 @@ Each cluster supplies, in `k8s/clusters/<cluster_name>/apps/authentik/`:
 - `authentik-secrets`, whose keys are environment variables:
   `AUTHENTIK_SECRET_KEY`, the `akadmin` user's `AUTHENTIK_BOOTSTRAP_PASSWORD`
   and `AUTHENTIK_BOOTSTRAP_EMAIL`, the Resend API key as
-  `AUTHENTIK_EMAIL__PASSWORD` and the sender as `AUTHENTIK_EMAIL__FROM`;
+  `AUTHENTIK_EMAIL__PASSWORD`, the sender as `AUTHENTIK_EMAIL__FROM`, and
+  `AUTHENTIK_WEB__BASE_URL`, the URL people reach it at, without which the
+  server won't start;
 - `authentik-db-b2` with the B2 key for the database's backups.
 
 The bootstrap values take effect only on the first start. Sign in as `akadmin`
