@@ -16,7 +16,8 @@ patches:
       name: synapse
       namespace: matrix
   # Archives WAL and takes backups through the Barman Cloud plugin, to the
-  # ObjectStore in matrix/.
+  # ObjectStore in matrix/. Every archived WAL file costs a Class C call, which
+  # B2 caps daily, so an idle database ships one an hour, not every 5 minutes.
   - patch: |-
       - op: add
         path: /spec/plugins
@@ -25,6 +26,9 @@ patches:
             isWALArchiver: true
             parameters:
               barmanObjectName: synapse-db-b2
+      - op: add
+        path: /spec/postgresql/parameters/archive_timeout
+        value: 1h
     target:
       kind: Cluster
       name: synapse-db

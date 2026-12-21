@@ -20,8 +20,11 @@ spec:
       compression: gzip
     data:
       compression: gzip
-  # Newer boto3 adds checksums that S3-compatible stores can reject.
   instanceSidecarConfiguration:
+    # Applying the retention policy lists the whole archive, which counts
+    # against B2's daily cap on Class C calls, so do it once a day.
+    retentionPolicyIntervalSeconds: 86400
+    # Newer boto3 adds checksums that S3-compatible stores can reject.
     env:
       - name: AWS_REQUEST_CHECKSUM_CALCULATION
         value: when_required
