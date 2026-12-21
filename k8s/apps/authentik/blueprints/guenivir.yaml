@@ -49,7 +49,7 @@ entries:
     attrs:
       use_global_settings: true
       subject: Set up your Guenivir account
-      template: email/account_confirmation.html
+      template: guenivir-setup.html
       activate_user_on_success: true
   # The account each user's authentik-user Job uses. It can write blueprints,
   # which is as good as admin, so its token is kept like an admin's.

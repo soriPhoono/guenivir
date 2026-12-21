@@ -25,6 +25,9 @@
             "*.sops.yaml" # Written by sops
             "pnpm-lock.yaml" # Generated lockfile, rewritten by yamlfmt
             "**/pnpm-lock.yaml"
+            # Django templates: Prettier would split {% %} tags across lines,
+            # which Django can't parse.
+            "k8s/apps/authentik/email-templates/*"
           ];
           shellcheck.includes = [
             "*.sh"

@@ -17,6 +17,15 @@ configMapGenerator:
     files:
       - blueprints/guenivir.yaml
       - blueprints/recovery.yaml
+  # Mounted at /templates in both pods, where authentik finds custom email
+  # templates by file name. The blueprints' email stages use them.
+  - name: authentik-email-templates
+    files:
+      - email-templates/guenivir-layout.html
+      - email-templates/guenivir-setup.html
+      - email-templates/guenivir-setup.txt
+      - email-templates/guenivir-password-reset.html
+      - email-templates/guenivir-password-reset.txt
 generatorOptions:
   disableNameSuffixHash: true
 components:
