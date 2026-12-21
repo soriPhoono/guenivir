@@ -67,6 +67,22 @@ spec:
       # Downloaded from grafana.com when Grafana starts.
       plugins:
         - victoriametrics-logs-datasource@0.36.1
+    # The kubelet scrapes copy each node's labels onto its series. KubeVirt
+    # labels its nodes with every CPU feature and model, over 550 labels, so
+    # VictoriaMetrics rejected the worker's kubelet and cAdvisor series for
+    # having too many. Drop those; the rest is the chart's default.
+    kubelet:
+      vmScrape:
+        spec:
+          relabelConfigs:
+            - action: labelmap
+              regex: __meta_kubernetes_node_label_(.+)
+            - action: labeldrop
+              regex: (.+_)?kubevirt_io_.+
+            - sourceLabels: [__metrics_path__]
+              targetLabel: metrics_path
+            - targetLabel: job
+              replacement: kubelet
     # Talos serves these on the control plane's address, see
     # control_plane_metrics in terraform/talos.tf. The controller manager and
     # scheduler use self-signed certificates.
