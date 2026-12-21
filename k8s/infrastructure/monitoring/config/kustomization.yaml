@@ -6,3 +6,4 @@ resources:
   - flux.yaml
   - traefik.yaml
   - volsync.yaml
+  - vps-backup.yaml
