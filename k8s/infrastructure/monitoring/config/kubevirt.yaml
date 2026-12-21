@@ -1,0 +1,52 @@
+# KubeVirt's components serve metrics about themselves and the VMs, the
+# users' VPSes included, through this Service, with a self-signed certificate.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
+metadata:
+  name: kubevirt
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - kubevirt
+  selector:
+    matchLabels:
+      prometheus.kubevirt.io: "true"
+  endpoints:
+    - port: metrics
+      scheme: https
+      # Keeps the VM's namespace, which KubeVirt reports, rather than kubevirt.
+      honorLabels: true
+      tlsConfig:
+        insecureSkipVerify: true
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: kubevirt
+  namespace: monitoring
+spec:
+  groups:
+    - name: kubevirt
+      rules:
+        # Stopped, failed or stuck starting, such as a user's VPS.
+        - alert: KubeVirtVMNotRunning
+          expr: max by (namespace, name, status) (kubevirt_vm_info{status_group!="running"}) == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: VM {{ $labels.namespace }}/{{ $labels.name }} is {{ $labels.status }}
+            description: >-
+              It has not been running for 15 minutes. Run `kubectl -n {{ $labels.namespace }} describe vm {{ $labels.name }}` and check its virt-launcher pod.
+        # The guest agent reports the guest OS. Without it the VPS backup
+        # can't freeze the VM's filesystems.
+        - alert: KubeVirtGuestAgentDisconnected
+          expr: max by (namespace, name) (kubevirt_vmi_info{phase="running", guest_os_name=""}) == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: VM {{ $labels.namespace }}/{{ $labels.name }} has no guest agent
+            description: >-
+              The VM is running but its QEMU guest agent isn't connected, so its backup can't freeze it. Check `systemctl status qemu-guest-agent` inside the VM.

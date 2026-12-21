@@ -1,0 +1,56 @@
+# CloudNativePG's instances serve PostgreSQL metrics, WAL archiving included,
+# on port 9187. Each app's database lets vmagent in on that port.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: cloudnative-pg
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    any: true
+  selector:
+    matchLabels:
+      cnpg.io/podRole: instance
+  podMetricsEndpoints:
+    - port: metrics
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: cloudnative-pg
+  namespace: monitoring
+spec:
+  groups:
+    - name: cloudnative-pg
+      rules:
+        # The last attempt to archive a WAL file failed, and none has
+        # succeeded since. On 2026-12-19 this went unnoticed for two days.
+        - alert: CNPGWALArchivingFailing
+          expr: >-
+            max by (namespace, pod) (cnpg_pg_stat_archiver_last_failed_time) > max by (namespace, pod) (cnpg_pg_stat_archiver_last_archived_time)
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} is failing to archive WAL"
+            description: >-
+              Point-in-time recovery stops at the last archived file, and unarchived WAL fills the volume. Check the plugin-barman-cloud container's logs on the pod; a B2 "Forbidden" usually means the daily Class C cap.
+        # WAL files waiting to be archived pile up, whatever the cause.
+        - alert: CNPGWALArchiveBacklog
+          expr: max by (namespace, pod) (cnpg_collector_pg_wal_archive_status{value="ready"}) > 10
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} has {{ $value }} WAL files waiting to be archived"
+            description: >-
+              Archiving is behind or stuck, and the waiting files take up the database's volume.
+        - alert: CNPGCollectorDown
+          expr: max by (namespace, pod) (cnpg_collector_up) == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} can't collect PostgreSQL metrics"
+            description: >-
+              The instance manager can't query PostgreSQL, which may be down. Check the pod's postgres container.
