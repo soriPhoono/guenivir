@@ -1,9 +1,10 @@
 locals {
-  # Production is larger to leave room for Rook Ceph.
+  # Dev runs one control plane and one worker, which fill the 22 GiB its
+  # nested Proxmox can spare. Production is larger to leave room for Rook Ceph.
   node_sizes = {
     dev = {
-      controlplane = { cores = 2, memory_mb = 6144 }
-      worker       = { cores = 4, memory_mb = 8192 }
+      controlplane = { cores = 2, memory_mb = 8192 }
+      worker       = { cores = 8, memory_mb = 14336 }
     }
     prod = {
       controlplane = { cores = 4, memory_mb = 8192 }
