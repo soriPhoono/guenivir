@@ -1,8 +1,10 @@
 # One user's own stack, in one namespace per user: a VPS for the user's own
-# containers, which deploys their stacks/<user>/ folder. A user's folder under
+# containers, which deploys their stacks/<user>/ folder, and their authentik
+# account. A user's folder under
 # clusters/<cluster_name>/apps/users/<user>/ includes this, sets the namespace,
 # adds the app baseline and the VPS's settings and secrets.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - vps
+  - authentik

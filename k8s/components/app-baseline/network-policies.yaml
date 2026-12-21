@@ -78,6 +78,32 @@ spec:
         - port: 8008
           protocol: TCP
 ---
+# Pods that manage authentik through its API, such as each user's
+# authentik-user Job, opt in with network.guenivir/authentik: "true".
+# authentik's server-in admits the same label.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-authentik
+spec:
+  podSelector:
+    matchLabels:
+      network.guenivir/authentik: "true"
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: authentik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: authentik
+              app.kubernetes.io/component: server
+      ports:
+        - port: 9000
+          protocol: TCP
+---
 # VolSync's mover pods back volumes up to B2.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

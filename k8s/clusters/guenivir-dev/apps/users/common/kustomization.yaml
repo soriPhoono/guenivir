@@ -1,0 +1,7 @@
+# What every user's folder includes from this cluster: the authentik
+# provisioner's token and URL. Each user's kustomization sets the namespace, so
+# each user namespace gets its own copy from this one file.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - authentik-provisioner.sops.yaml

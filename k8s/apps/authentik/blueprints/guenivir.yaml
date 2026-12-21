@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+# What every cluster's authentik shares: the groups, password recovery by
+# email, the setup email sent to new users, and the provisioner account that
+# each user's authentik-user Job signs in as. authentik applies this on start
+# and whenever it changes.
+version: 1
+metadata:
+  name: Guenivir - Base
+entries:
+  # Groups. Admins are authentik's own superuser group, "authentik Admins",
+  # which also holds akadmin.
+  - model: authentik_core.group
+    identifiers:
+      name: members
+    attrs:
+      is_superuser: false
+  - model: authentik_core.group
+    identifiers:
+      name: guests
+    attrs:
+      is_superuser: false
+  # Password recovery by email, from recovery.yaml beside this file. If
+  # authentik reaches this file first on a new cluster, this fails and the
+  # hourly discovery applies it again.
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: Guenivir - Recovery
+  - model: authentik_brands.brand
+    identifiers:
+      domain: authentik-default
+    attrs:
+      flow_recovery: !Find [authentik_flows.flow, [slug, default-recovery-flow]]
+  # "Forgot password?" on the sign-in page.
+  - model: authentik_stages_identification.identificationstage
+    identifiers:
+      name: default-authentication-identification
+    attrs:
+      recovery_flow: !Find [authentik_flows.flow, [slug, default-recovery-flow]]
+  # The email a new user gets, with a link into the recovery flow to choose
+  # their password. Not bound to a flow; the Job names it when sending.
+  - model: authentik_stages_email.emailstage
+    identifiers:
+      name: guenivir-account-setup
+    attrs:
+      use_global_settings: true
+      subject: Set up your Guenivir account
+      template: email/account_confirmation.html
+      activate_user_on_success: true
+  # The account each user's authentik-user Job uses. It can write blueprints,
+  # which is as good as admin, so its token is kept like an admin's.
+  - model: authentik_rbac.role
+    id: provisioner-role
+    identifiers:
+      name: guenivir-provisioner
+    attrs:
+      permissions:
+        - authentik_blueprints.add_blueprintinstance
+        - authentik_blueprints.change_blueprintinstance
+        - authentik_blueprints.view_blueprintinstance
+        - authentik_core.view_user
+        - authentik_core.change_user
+        - authentik_core.reset_user_password
+        - authentik_stages_email.view_emailstage
+  - model: authentik_core.user
+    id: provisioner
+    identifiers:
+      username: guenivir-provisioner
+    attrs:
+      name: Guenivir provisioner
+      type: service_account
+      roles:
+        - !KeyOf provisioner-role
+  - model: authentik_core.token
+    identifiers:
+      identifier: guenivir-provisioner
+    attrs:
+      user: !KeyOf provisioner
+      intent: api
+      expiring: false
+      key: !Env GUENIVIR_PROVISIONER_TOKEN

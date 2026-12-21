@@ -41,6 +41,11 @@ spec:
         use_tls: true
       error_reporting:
         enabled: false
+    # Groups, password recovery and the provisioner account, from
+    # blueprints/. The worker applies them on start and when they change.
+    blueprints:
+      configMaps:
+        - authentik-blueprints
     # Uploaded files, such as icons, go to /data, which isn't kept across
     # restarts. Give applications icons by URL instead.
     server:

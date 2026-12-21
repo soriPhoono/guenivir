@@ -1,0 +1,10 @@
+# The user's authentik account, kept as declared by a CronJob, see
+# cronjob.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - cronjob.yaml
+configMapGenerator:
+  - name: authentik-user-script
+    files:
+      - provision.py

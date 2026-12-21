@@ -1,0 +1,11 @@
+# sphoono's authentik account. groups is comma-separated, and the account's
+# groups are exactly these: groups added by hand are removed. "authentik
+# Admins" makes them an admin. The display name and email are in
+# authentik-user.sops.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authentik-user
+data:
+  username: sphoono
+  groups: members,authentik Admins
