@@ -3,7 +3,9 @@ kind: Kustomization
 resources:
   - cert-manager.yaml
   - cilium.yaml
+  - cloudnative-pg.yaml
   - flux.yaml
+  - kubevirt.yaml
   - traefik.yaml
   - volsync.yaml
   - vps-backup.yaml

@@ -74,6 +74,17 @@ spec:
           protocol: TCP
         - port: 5432
           protocol: TCP
+    # vmagent scrapes the database's metrics.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: vmagent
+      ports:
+        - port: 9187
+          protocol: TCP
 ---
 # CloudNativePG's instance manager runs inside each database pod and talks to
 # the Kubernetes API. The API server isn't an ordinary pod address, so Cilium's

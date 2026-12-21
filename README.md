@@ -341,6 +341,11 @@ writes to it would mix moments, so it works in two steps:
 2. At 04:00 VolSync backs that copy up with restic, keeping 7 daily, 4 weekly
    and 3 monthly backups.
 
+If the copy fails, `VPSDiskCopyFailed` is emailed, and if none has succeeded
+for a day, `VPSDiskCopyStale`. `KubeVirtGuestAgentDisconnected` warns when a
+VPS's guest agent, which the freeze needs, is down, and `KubeVirtVMNotRunning`
+when a VPS has stopped.
+
 The user's `vps-restic.sops.yaml` holds the restic repository, under
 `user-<user>/vps` in the cluster's bucket, its password, and a B2 application
 key limited to the bucket and the prefix `user-<user>/`, so it can't reach
@@ -574,6 +579,9 @@ joins with the new tag under the same hostname.
   `alertmanager-config` secret with the whole Alertmanager configuration under
   `alertmanager.yaml`. It is encrypted because it holds a personal address; copy
   it from `guenivir-dev` with `sops`.
+- A dead man's switch for Alertmanager: route the always-firing `Watchdog`
+  alert to an outside heartbeat service, which warns when it stops arriving.
+  `guenivir-dev` sends it nowhere, so a broken alerting pipeline is silent.
 - In `k8s/clusters/guenivir/infrastructure/cloudflare-tunnel/tunnel/`, the
   `cloudflare-secrets` secret in the `cloudflare-operator-system` namespace,
   with the API token under `CLOUDFLARE_API_TOKEN`.
