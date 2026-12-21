@@ -1,0 +1,10 @@
+# This cluster's authentik: the database's backups to the cluster's B2 bucket,
+# and the secrets. The Ingress hostname and the database's backup plugin are
+# patched in from ../kustomization.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: authentik
+resources:
+  - database-backup.yaml
+  - authentik-secrets.sops.yaml
+  - authentik-db-b2.sops.yaml

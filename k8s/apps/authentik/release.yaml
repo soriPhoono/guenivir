@@ -1,0 +1,76 @@
+# authentik's server, which serves the web interface and the flows, and its
+# worker, which runs background tasks such as sending email and applying
+# blueprints. The settings here are plain; each cluster's authentik-secrets
+# Secret adds the rest as environment variables, see the README.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: authentik
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: authentik
+  values:
+    global:
+      envFrom:
+        - secretRef:
+            name: authentik-secrets
+      env:
+        - name: AUTHENTIK_POSTGRESQL__PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: authentik-db-app
+              key: password
+      # The restricted pod security standard. The image runs as uid 1000.
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+    authentik:
+      postgresql:
+        host: authentik-db-rw
+        name: authentik
+        user: authentik
+      # Sent through Resend, like Alertmanager's alerts. authentik-secrets holds
+      # the API key and the sender address.
+      email:
+        host: smtp.resend.com
+        port: 587
+        username: resend
+        use_tls: true
+      error_reporting:
+        enabled: false
+    # Uploaded files, such as icons, go to /data, which isn't kept across
+    # restarts. Give applications icons by URL instead.
+    server:
+      # The pods need no Kubernetes API access. authentik's embedded outpost
+      # is enough for forward auth, so it never deploys outposts itself. The
+      # chart sets automountServiceAccountToken here only with an account name.
+      serviceAccountName: default
+      automountServiceAccountToken: false
+      containerSecurityContext: &restricted
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+        limits:
+          memory: 1Gi
+    worker:
+      automountServiceAccountToken: false
+      containerSecurityContext: *restricted
+      # Sends email through Resend.
+      podLabels:
+        network.guenivir/internet: "true"
+      resources:
+        requests:
+          cpu: 50m
+          memory: 384Mi
+        limits:
+          memory: 1Gi
+    serviceAccount:
+      create: false

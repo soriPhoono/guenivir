@@ -1,0 +1,19 @@
+# The whole of authentik over the tailnet: sign-in, user settings and the
+# admin interface. Every member may reach it, per the tailscale-acl policy;
+# authentik itself decides who is an admin. Each cluster sets the hostname.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: authentik
+  annotations:
+    tailscale.com/tags: tag:guenivir-member
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: authentik-server
+      port:
+        name: http
+  tls:
+    - hosts:
+        - auth

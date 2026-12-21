@@ -1,7 +1,9 @@
-# Apps every user shares, one directory each, such as a Matrix homeserver.
+# Apps every user shares, one directory each, such as a Matrix homeserver or
+# authentik.
 # Per-user apps are in user-stack/, included once per user from
 # clusters/<cluster_name>/apps/users/<user>/.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - matrix
+  - authentik
