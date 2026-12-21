@@ -1,0 +1,34 @@
+# The VPS backup's first step, the vps-backup CronJob in each user's
+# namespace, freezes the VM and copies its disk. VolSync's own alert covers the
+# upload, but if the copy fails, VolSync either uploads the previous copy or
+# none, and reports nothing.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: vps-backup
+  namespace: monitoring
+spec:
+  groups:
+    - name: vps-backup
+      rules:
+        # A run failed. Its Job is kept for a day, so the alert clears then.
+        - alert: VPSDiskCopyFailed
+          expr: >-
+            sum by (namespace, job_name) (kube_job_status_failed) > 0 and on (namespace, job_name) kube_job_owner{owner_kind="CronJob", owner_name="vps-backup"}
+          labels:
+            severity: warning
+          annotations:
+            summary: The VPS disk copy in {{ $labels.namespace }} failed
+            description: >-
+              Tonight's backup won't hold a fresh copy of the disk. If the freeze succeeded, KubeVirt thaws the VM after 10 minutes. Run `kubectl -n {{ $labels.namespace }} logs job/{{ $labels.job_name }} --all-containers`.
+        # No run has succeeded for over a day, failed or not: the CronJob may
+        # not be running at all.
+        - alert: VPSDiskCopyStale
+          expr: time() - kube_cronjob_status_last_successful_time{cronjob="vps-backup"} > 26 * 3600
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: The VPS disk in {{ $labels.namespace }} hasn't been copied for over a day
+            description: >-
+              The vps-backup CronJob's last successful run was {{ $value | humanizeDuration }} ago, so the nightly backups are uploading an old copy or none. Run `kubectl -n {{ $labels.namespace }} get cronjob,jobs`.
