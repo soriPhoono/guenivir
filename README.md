@@ -322,10 +322,40 @@ The tailnet policy in `tailscale-acl` must grant the user `tcp:22`, `tcp:80`
 and `tcp:443` on their tag, an `ssh` rule to log in as their user, and an
 auto-approver that lets the tag approve services with the same tag. A changed
 ConfigMap or Secret reaches the VPS when it restarts, with
-`virtctl restart vps -n user-<user>`. Deleting the VM deletes its disk too, and
-nothing backs the disk up yet. A rebuilt VPS joins the tailnet as a new device,
-so delete the old one in the admin console first, or the new one gets a `-1`
-suffix.
+`virtctl restart vps -n user-<user>`. Deleting the VM deletes its disk too,
+which the nightly backup can restore, see [VPS backups](#vps-backups). A
+rebuilt VPS joins the tailnet as a new device, so delete the old one in the
+admin console first, or the new one gets a `-1` suffix.
+
+### VPS backups
+
+`k8s/apps/user-stack/vps/backup.yaml` backs up each VPS's whole disk every
+night. local-path can't snapshot a volume, and reading the disk while the VM
+writes to it would mix moments, so it works in two steps:
+
+1. At 03:00 the `vps-backup` CronJob freezes the VM's filesystems through its
+   guest agent, copies the disk image onto the `vps-backup` volume as
+   `disk.img`, and thaws them. On the nodes' XFS the copy is a reflink, so it
+   takes seconds and only uses space as the disk changes. If a step fails,
+   KubeVirt thaws the VM after 10 minutes.
+2. At 04:00 VolSync backs that copy up with restic, keeping 7 daily, 4 weekly
+   and 3 monthly backups.
+
+The user's `vps-restic.sops.yaml` holds the restic repository, under
+`user-<user>/vps` in the cluster's bucket, its password, and a B2 application
+key limited to the bucket and the prefix `user-<user>/`, so it can't reach
+other backups. To restore the disk, stop the VPS, restore the backup into
+`vps-backup` with a `ReplicationDestination` (see
+[Backing up a volume](#backing-up-a-volume)), and copy it back as the qemu
+user:
+
+```sh
+virtctl stop vps -n user-<user>
+# Apply the ReplicationDestination for vps-backup and wait for it to finish,
+# then run a pod as uid 107 that mounts vps-backup and vps-root and runs:
+cp --sparse=always /backup/disk.img /vps/disk.img
+virtctl start vps -n user-<user>
+```
 
 ### Stacks
 

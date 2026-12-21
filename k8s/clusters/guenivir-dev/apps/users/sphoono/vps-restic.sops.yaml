@@ -1,0 +1,26 @@
+# sphoono's VPS backup: a restic repository in the cluster's bucket, under
+# user-sphoono/, with a B2 key limited to that prefix.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: vps-restic
+stringData:
+  RESTIC_REPOSITORY: ENC[AES256_GCM,data:FbeodCoZ7wir/yKiRGwF9ytVBaWg1taTdjpumGMYLJvpZ71W3zVklBPod3lp5GQyTLJlrfsYt4I9vCRKUCKDoMTrC5T4EKGlh3hrAhBY2w==,iv:veSTaR3oqVdObk6hx30MaF7gQxF0jg4q7nB1uGyf/s4=,tag:I5R0Xx5zIMdqN49MxkRTfQ==,type:str]
+  RESTIC_PASSWORD: ENC[AES256_GCM,data:gNI8EdY5Kf6ocGm1KiZ865O1PoGvSsgfo3J5s13Na5jcKa9xJEZcEyJKH/Q=,iv:ScNBs4JIq4vR3PJqiDtojFvrQpm2pfisvxy+n3cgI+o=,tag:KXNsHuhNnqFm0EiFgp7csg==,type:str]
+  AWS_ACCESS_KEY_ID: ENC[AES256_GCM,data:J/ro/6x+MYOUJGjyyfgnRvUvYqK3HDszMQ==,iv:z/8tJW7Qxo9cxqgsC9Z7JcBiYb/SWLPcLNw1S1g0XbY=,tag:OMLlvTd1690d8i6L8r1z3Q==,type:str]
+  AWS_SECRET_ACCESS_KEY: ENC[AES256_GCM,data:dkqATI+v0DIABxpO/CnOY2QhUKhlZeTbKJw/Skg2bg==,iv:MINCEkVYVXYQwsyjQXYGt9TbWCfaZsX0cPnxWaQHmhY=,tag:2YfVYCvA80a4KEDq788GXQ==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBUNHdEaWkxbm96RFJvLzUw
+        a2ZXdHA4aDFGdGkzSkptS0phRzhnbHJWV0hBCkh4OHdFc1E4OEtkd0ZLUENUcVNN
+        ZGdiV0EwMnRaK0VwNks2YVQzbkVrVWcKLS0tIGdmd3BFaUtzQUFEYUx0R3RqZVZi
+        VkFrVkM0UjhLRkQ0d09YazRRTkdHL2cK41IVopFgSznHIsfWzT3fRXtAbjDBnBOP
+        Nq/CYTPfVkQFl+NhjjlkC3cXXKsenIkCvBp/EdyIo+sAjBDv6JMMUg==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age14swy3g4r4mr87vzzv2ra4uru4q2k4a3eg4tq0pms8qfyept08yrs8tvvqx
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-21T19:20:17Z"
+  mac: ENC[AES256_GCM,data:qruzAuZxGJwK42UdnkkNgSc7zYZ7jg5qS7RhMb5Bx77hOcx1A7yk4HsNRaqC2xpcoQFPfRyRLPvQBOJj2xIjh/kykRjsYKF6fksavu5yZROBic2/WAPCSiaj/qBOmpVChiMmdhElsbJzi7wXTz0zCLoueEa0B+ljZK/OpMVnD/E=,iv:g1mp2+xLkdPXbAMQEGofxbSgw1CkKKTJzY507h+qIdk=,tag:dm//nFtOPJnzCsZDsM80rg==,type:str]
+  version: 3.13.3
