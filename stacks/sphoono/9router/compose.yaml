@@ -42,6 +42,16 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:20128/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      start_period: 2m
+      start_interval: 5s
     networks:
       - inference
     labels:
@@ -50,6 +60,28 @@ services:
       docktail.service.port: "20128"
       docktail.service.service-port: "443"
       docktail.service.network: inference
+  # Sets up a fresh 9router once it is healthy: the API key other stacks use,
+  # Headroom, and a combo of OpenCode's free models. See seed.mjs. On a
+  # 9router that is already set up it exits straight away.
+  seed:
+    image: decolua/9router:0.6.3
+    user: "1000:1000"
+    entrypoint: ["node", "/seed/seed.mjs"]
+    command: []
+    env_file: secrets.sops.env # INITIAL_PASSWORD, NINEROUTER_API_KEY
+    volumes:
+      - ./seed.mjs:/seed/seed.mjs:ro
+    mem_limit: 256m
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - inference
+    depends_on:
+      9router:
+        condition: service_healthy
   # Headroom compresses tool output, JSON and code before 9router forwards a
   # request. Offline mode keeps it from making outbound connections. The code
   # image adds code-aware compression; the slim images can't run the proxy.

@@ -371,7 +371,7 @@ is the user's 9router. `secrets.sops.env` holds:
 ```sh
 OPENCLAW_GATEWAY_TOKEN=<openssl rand -hex 32>
 OPENCLAW_PUBLIC_ORIGIN=https://openclaw-<user>-dev.<tailnet>.ts.net
-NINEROUTER_API_KEY=<a key from 9router's dashboard>
+NINEROUTER_API_KEY=<the same value as in 9router's secrets.sops.env>
 MEM0_API_KEY=<a Mem0 platform API key>
 GIT_AUTHOR_NAME=<app slug>[bot]
 GIT_COMMITTER_NAME=<app slug>[bot]
@@ -423,20 +423,31 @@ configured in its dashboard, at `https://9router-<user>-dev.<tailnet>.ts.net`.
 The user's other stacks reach its API at `http://9router:20128/v1` by joining
 the external `inference` network, and every call needs one of its API keys.
 [Headroom](https://github.com/headroomlabs-ai/headroom) shares 9router's
-network namespace and compresses requests on the way; enable it in the
-dashboard under Endpoint, Token Saver, with `http://127.0.0.1:8787`. Its
-compression endpoint only answers callers on loopback. `secrets.sops.env`
-holds:
+network namespace and compresses requests on the way, through
+`http://127.0.0.1:8787`; its compression endpoint only answers callers on
+loopback. `secrets.sops.env` holds:
 
 ```sh
 JWT_SECRET=<random>
 API_KEY_SECRET=<random>
 MACHINE_ID_SALT=<random>
 INITIAL_PASSWORD=<first dashboard login only>
+NINEROUTER_API_KEY=sk-<random>
 ```
 
 Set all three random values: 9router's defaults are public strings, which
 would let anyone forge its API keys or sessions.
+
+The one-off `seed` container sets up a fresh 9router once it is healthy. It
+registers `NINEROUTER_API_KEY` as an API key, the one the user's other stacks
+call 9router with, turns on Headroom, and creates the `factory-coding` combo
+from the OpenCode free models that can call tools, as OpenCode Zen lists them
+at that moment. These need no provider or login. 9router creates API keys with
+random values, so `seed.mjs` adds the key by exporting the database, adding it
+and importing the result. It skips a 9router that already has an API key or
+whose dashboard password was changed, so the user's own providers, combos and
+keys, set up in the dashboard, are never overwritten. To seed again, delete
+the `data` volume.
 
 ### Matrix
 
