@@ -47,3 +47,11 @@ patches:
     target:
       kind: VirtualMachine
       name: vps
+  # The backup's copy of the disk is the disk's size.
+  - patch: |-
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 30Gi
+    target:
+      kind: PersistentVolumeClaim
+      name: vps-backup

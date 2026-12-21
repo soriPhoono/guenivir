@@ -9,5 +9,6 @@ resources:
   - namespace.yaml
   - vps-config.yaml
   - vps-secrets.sops.yaml
+  - vps-restic.sops.yaml # the VPS backup's restic repository and B2 key
 components:
   - ../../../../../components/app-baseline
