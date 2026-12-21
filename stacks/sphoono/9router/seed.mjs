@@ -1,6 +1,6 @@
 // Seeds a fresh 9router: registers NINEROUTER_API_KEY, the key the user's
-// other stacks call it with, turns on Headroom, and creates the
-// factory-coding combo from the OpenCode free models 9router offers without
+// other stacks call it with, turns on the token savers Headroom, Caveman and
+// Ponytail, and creates the factory-coding combo from the OpenCode free models 9router offers without
 // any provider. It does nothing once 9router has an API key, so what users
 // change in the dashboard afterwards stays theirs.
 const base = process.env.NINEROUTER_URL ?? "http://9router:20128";
@@ -93,8 +93,15 @@ db.apiKeys.push({
   isActive: true,
 });
 db.combos.push({ id: crypto.randomUUID(), name: comboName, models: free });
-db.settings = { ...db.settings, headroomEnabled: true };
+// Headroom compresses requests, Caveman asks for terse output, and Ponytail
+// for minimal code; each keeps 9router's default level.
+db.settings = {
+  ...db.settings,
+  headroomEnabled: true,
+  cavemanEnabled: true,
+  ponytailEnabled: true,
+};
 await call("/api/settings/database", { cookie, body: { ...db, password } });
 console.log(
-  `Registered the stacks' API key, enabled Headroom and created the ${comboName} combo from ${free.length} models: ${free.join(", ")}`,
+  `Registered the stacks' API key, enabled Headroom, Caveman and Ponytail, and created the ${comboName} combo from ${free.length} models: ${free.join(", ")}`,
 );
