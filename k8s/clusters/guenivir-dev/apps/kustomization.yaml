@@ -6,6 +6,7 @@ resources:
   - ../../../apps
   - users/sphoono
   - matrix
+  - authentik
 patches:
   - patch: |-
       - op: replace
@@ -33,6 +34,30 @@ patches:
       kind: Cluster
       name: synapse-db
       namespace: matrix
+  - patch: |-
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: auth-dev
+    target:
+      kind: Ingress
+      name: authentik
+      namespace: authentik
+  # As for synapse-db, to the ObjectStore in authentik/.
+  - patch: |-
+      - op: add
+        path: /spec/plugins
+        value:
+          - name: barman-cloud.cloudnative-pg.io
+            isWALArchiver: true
+            parameters:
+              barmanObjectName: authentik-db-b2
+      - op: add
+        path: /spec/postgresql/parameters/archive_timeout
+        value: 1h
+    target:
+      kind: Cluster
+      name: authentik-db
+      namespace: authentik
   # Dev's nested workers have room for only a small VPS per user.
   - patch: |-
       - op: replace

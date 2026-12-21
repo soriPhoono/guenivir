@@ -523,6 +523,33 @@ kept for 14 days. Each cluster supplies, in `k8s/clusters/<cluster_name>/apps/ma
 Dev doesn't federate. Production will, through its Cloudflare tunnel, which
 should publish only `/_matrix/federation`, `/_matrix/key` and `/.well-known`.
 
+### authentik
+
+`k8s/apps/authentik/` runs [authentik](https://goauthentik.io), the single
+sign-on for the cluster's people and apps, at `auth-dev` on `guenivir-dev`. Every
+tailnet member can reach it; authentik decides who is an admin. It keeps all
+its state, cache and task queue included, in a CloudNativePG database backed up
+like Synapse's. Uploaded files aren't kept across restarts, so give
+applications icons by URL.
+
+Each cluster supplies, in `k8s/clusters/<cluster_name>/apps/authentik/`:
+
+- `authentik-secrets`, whose keys are environment variables:
+  `AUTHENTIK_SECRET_KEY`, the `akadmin` user's `AUTHENTIK_BOOTSTRAP_PASSWORD`
+  and `AUTHENTIK_BOOTSTRAP_EMAIL`, the Resend API key as
+  `AUTHENTIK_EMAIL__PASSWORD` and the sender as `AUTHENTIK_EMAIL__FROM`;
+- `authentik-db-b2` with the B2 key for the database's backups.
+
+The bootstrap values take effect only on the first start. Sign in as `akadmin`
+with the password from:
+
+```sh
+secretspec run -- sops -d k8s/clusters/guenivir-dev/apps/authentik/authentik-secrets.sops.yaml
+```
+
+Never change `AUTHENTIK_SECRET_KEY` once set: it signs sessions and encrypts
+stored secrets.
+
 ## Publishing apps
 
 A private app gets an Ingress with the class `tailscale`. This is the only way to
@@ -579,6 +606,9 @@ joins with the new tag under the same hostname.
   `alertmanager-config` secret with the whole Alertmanager configuration under
   `alertmanager.yaml`. It is encrypted because it holds a personal address; copy
   it from `guenivir-dev` with `sops`.
+- In `k8s/clusters/guenivir/apps/`, Matrix's and authentik's secrets,
+  hostnames and database backups, as on `guenivir-dev`. Generate a new
+  `AUTHENTIK_SECRET_KEY` and bootstrap password rather than copying dev's.
 - A dead man's switch for Alertmanager: route the always-firing `Watchdog`
   alert to an outside heartbeat service, which warns when it stops arriving.
   `guenivir-dev` sends it nowhere, so a broken alerting pipeline is silent.

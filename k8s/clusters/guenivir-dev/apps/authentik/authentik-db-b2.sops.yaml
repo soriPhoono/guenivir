@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: authentik-db-b2
+  namespace: authentik
+stringData:
+  ACCESS_KEY_ID: ENC[AES256_GCM,data:IXn6SDIM/SytH4Ogz8w98C2GgGPqLqkr8w==,iv:S/eTWHuv0bIQGMzo4zTXSGS/597Al4L8xJBEzZYpgL0=,tag:N8/peSWPlLQqgLFKUr7UAQ==,type:str]
+  ACCESS_SECRET_KEY: ENC[AES256_GCM,data:rqmv2NU2kK4RbTjQrBFM3Y7JpVh6AnW5OAJyEUklyQ==,iv:4ySZGhu8sVJAIDJAWw2q57k4yJOeG2kMcaAnARkf8cI=,tag:/xbggX/Rubak0FUsJ9HkoA==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBHbUplYlVVSmZYUTVMU1JR
+        aVJnMmhzaHZvSVpIc1paZ2tkWWxvb240aEhZCkZhWURUL1p0Z0syaE9MTDBIN3NP
+        WlZZeERYcVdKUFhldGw5NkhhSGxObDQKLS0tIDAwZ1JPbnlJZXRNM1lhWnUxRDFi
+        Ny9CelpBZFdZM0N5TVREUlJFNHRwamsK6TJuK3CFchuL7AG9KCPj1V24hxwqx5aD
+        C8ATeAk7XWh8q0hlxbKmzW2HCOqi+m5uueWwSGPwpUaZ/V6uwl2WBQ==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age14swy3g4r4mr87vzzv2ra4uru4q2k4a3eg4tq0pms8qfyept08yrs8tvvqx
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-21T21:00:42Z"
+  mac: ENC[AES256_GCM,data:BZEhVpJyz7jXix+URU+ie5uaE7v7WAIp3O3iXZINwOZdV3uAmtE/puNFHzQith7b0827d8yam2viz7OLp5OOXPDuRmOnTb21ZXQSJ1d/MM7y8X42OIoSKVe0Q0QxmK/SPJ+9DcJZkqn+jjFrCvBXCYBi50OoGpRKRWoK+JLI+VM=,iv:Ia9NhbU80cYqy90hswm6lguSQnGDUSASLguudkxLGG4=,tag:jZ5Ro9EyQS7eKNsRs8an9w==,type:str]
+  version: 3.13.3

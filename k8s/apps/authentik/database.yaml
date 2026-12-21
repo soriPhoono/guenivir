@@ -1,0 +1,30 @@
+# authentik's PostgreSQL, run by CloudNativePG. authentik keeps everything
+# there, its cache and task queue included, so it needs no Redis. The cluster's
+# backups (an ObjectStore and a ScheduledBackup) depend on the cluster's
+# bucket, so each cluster adds them.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: authentik-db
+spec:
+  instances: 1
+  # CloudNativePG generates the authentik-db-app Secret with the credentials.
+  bootstrap:
+    initdb:
+      database: authentik
+      owner: authentik
+  storage:
+    size: 5Gi
+  postgresql:
+    parameters:
+      shared_buffers: 128MB
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 768Mi
+  # Its pods reach the object store for backups.
+  inheritedMetadata:
+    labels:
+      network.guenivir/internet: "true"

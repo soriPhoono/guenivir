@@ -1,0 +1,47 @@
+# authentik's database: base backups and continuous WAL archiving to the
+# cluster's B2 bucket, under cnpg/authentik-db/, kept for 14 days.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: authentik-db-b2
+spec:
+  retentionPolicy: "14d"
+  configuration:
+    destinationPath: s3://guenivir-dev-backups/cnpg
+    endpointURL: https://s3.us-east-005.backblazeb2.com
+    s3Credentials:
+      accessKeyId:
+        name: authentik-db-b2
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: authentik-db-b2
+        key: ACCESS_SECRET_KEY
+    wal:
+      compression: gzip
+    data:
+      compression: gzip
+  instanceSidecarConfiguration:
+    # Applying the retention policy lists the whole archive, which counts
+    # against B2's daily cap on Class C calls, so do it once a day.
+    retentionPolicyIntervalSeconds: 86400
+    # Newer boto3 adds checksums that S3-compatible stores can reject.
+    env:
+      - name: AWS_REQUEST_CHECKSUM_CALCULATION
+        value: when_required
+      - name: AWS_RESPONSE_CHECKSUM_VALIDATION
+        value: when_required
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: authentik-db
+spec:
+  # Seconds first: 03:52 every day, and one right away.
+  schedule: "0 52 3 * * *"
+  immediate: true
+  backupOwnerReference: self
+  cluster:
+    name: authentik-db
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
