@@ -87,7 +87,8 @@ if not existing:
     print(f"created blueprint user-{username}")
 else:
     instance = existing[0]
-    if instance["content"] != content:
+    # authentik stores the content without its trailing newline.
+    if instance["content"].strip() != content.strip():
         instance = call(
             "PATCH", f"/managed/blueprints/{instance['pk']}/", {"content": content}
         )
