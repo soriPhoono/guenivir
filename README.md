@@ -285,8 +285,9 @@ boot cloud-init installs Docker and Tailscale from their own repositories, and
 `vps-setup` mounts three small disks and runs `system/setup.sh` from the
 `vps-system` ConfigMap, so a change to it reaches every VPS when it restarts.
 It sets the hostname, creates the user in the `docker` and `sudo` groups,
-joins the tailnet if the VPS isn't already on it, and starts the system stack,
-`system/compose.yaml`:
+joins the tailnet if the VPS isn't already on it, writes the values the user's
+stacks interpolate to `/etc/vps/stacks.env` (see [Stacks](#stacks)), and
+starts the system stack, `system/compose.yaml`:
 
 - [Doco-CD](https://doco.cd) deploys the user's stacks, see [Stacks](#stacks).
 - [DockTail](https://docktail.org) publishes the containers labelled for it as
@@ -336,6 +337,16 @@ folder sets this up; see Doco-CD's documentation for its other settings.
 Users change their folder through pull requests. Files a project mounts, such
 as configs and secrets, live beside its `compose.yaml`.
 
+The same folder deploys to the user's VPS in every cluster, so whatever
+differs between those VPSes comes from the VPS. Its `.doco-cd.yaml` reads
+`/etc/vps/stacks.env`, which the VPS writes on every boot, for the compose
+files to interpolate:
+
+- `SERVICE_SUFFIX`: the VPS's hostname without `vps-`, such as `sphoono-dev`.
+  Tailscale Service names must be unique on the tailnet, so they end with it.
+- `TAILNET_DOMAIN`: the tailnet's domain, `<tailnet>.ts.net`, under which
+  those services are reached.
+
 Secrets go in SOPS-encrypted files such as `secrets.sops.env`, which a project
 reads with `env_file`, or `*.sops.pem` and the like, which it mounts as compose
 secrets. The user's rule in `.sops.yaml` encrypts everything in their folder to
@@ -351,26 +362,26 @@ A web UI goes on the tailnet with DockTail's labels on its container:
 ```yaml
 labels:
   docktail.service.enable: "true"
-  docktail.service.name: <app>-<user>-dev # unique on the tailnet
+  docktail.service.name: <app>-${SERVICE_SUFFIX:?} # unique on the tailnet
   docktail.service.port: "<container port>"
   docktail.service.service-port: "443" # HTTPS, with Tailscale's certificate
   docktail.service.network: <the container's network>
 ```
 
-A new user needs a folder with a `.doco-cd.yaml`, a rule in `.sops.yaml`, and
-`stacks` in their `vps-config`.
+A new user needs a folder with a `.doco-cd.yaml` that reads
+`/etc/vps/stacks.env`, a rule in `.sops.yaml`, and `stacks` in their
+`vps-config`.
 
 ### OpenClaw
 
 `stacks/sphoono/openclaw/` runs [OpenClaw](https://docs.openclaw.ai) as a
 software factory: its agents clone the repositories its GitHub App is installed
 on, work on branches and open pull requests as the App's bot. Its Control UI is
-at `https://openclaw-<user>-dev.<tailnet>.ts.net`, and its only model provider
+at `https://openclaw-<suffix>.<tailnet>.ts.net`, and its only model provider
 is the user's 9router. `secrets.sops.env` holds:
 
 ```sh
 OPENCLAW_GATEWAY_TOKEN=<openssl rand -hex 32>
-OPENCLAW_PUBLIC_ORIGIN=https://openclaw-<user>-dev.<tailnet>.ts.net
 NINEROUTER_API_KEY=<the same value as in 9router's secrets.sops.env>
 MEM0_API_KEY=<a Mem0 platform API key>
 GIT_AUTHOR_NAME=<app slug>[bot]
@@ -418,7 +429,7 @@ before a third-party plugin may recall or capture memories around each turn.
 
 `stacks/sphoono/9router/` runs [9router](https://github.com/decolua/9router),
 an OpenAI-compatible router in front of the model providers and subscriptions
-configured in its dashboard, at `https://9router-<user>-dev.<tailnet>.ts.net`.
+configured in its dashboard, at `https://9router-<suffix>.<tailnet>.ts.net`.
 The user's other stacks reach its API at `http://9router:20128/v1` by joining
 the external `inference` network, and every call needs one of its API keys.
 [Headroom](https://github.com/headroomlabs-ai/headroom) shares 9router's

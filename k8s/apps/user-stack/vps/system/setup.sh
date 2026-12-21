@@ -28,6 +28,18 @@ else
     --auth-key="${secret}?ephemeral=false&preauthorized=true"
 fi
 
+# What the user's stacks may interpolate in their compose files, for names
+# that differ between VPSes: SERVICE_SUFFIX, the hostname without "vps-"
+# (sphoono-dev), which keeps their Tailscale Services' names unique on the
+# tailnet, and TAILNET_DOMAIN, under which those services are reached.
+mkdir -p /etc/vps
+tailnet_domain=$(tailscale status --json |
+  python3 -c 'import json, sys; print(json.load(sys.stdin)["MagicDNSSuffix"])')
+cat >/etc/vps/stacks.env <<EOF
+SERVICE_SUFFIX=${hostname#vps-}
+TAILNET_DOMAIN=$tailnet_domain
+EOF
+
 # The system stack: Doco-CD deploys the user's stacks folder from the
 # repository, and DockTail publishes their web UIs on the tailnet.
 VPS_TAG=$tag

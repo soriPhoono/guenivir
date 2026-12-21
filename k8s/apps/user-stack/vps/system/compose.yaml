@@ -19,6 +19,8 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - doco-cd:/data
+      # The VPS's values for the stacks' compose files, from setup.sh.
+      - /etc/vps/stacks.env:/etc/vps/stacks.env:ro
     secrets:
       - sops_age_key
     cap_drop:

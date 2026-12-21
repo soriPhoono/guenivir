@@ -2,6 +2,11 @@
 # removes a project whose folder is deleted. Its volumes stay.
 name: sphoono
 working_dir: stacks/sphoono # relative to the repository's root
+# The VPS writes SERVICE_SUFFIX and TAILNET_DOMAIN here on every boot, for the
+# compose files to use; each project's own .env still applies if it has one.
+env_files:
+  - .env
+  - /etc/vps/stacks.env
 auto_discovery:
   enabled: true
   depth: 1
