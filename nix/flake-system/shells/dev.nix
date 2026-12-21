@@ -12,6 +12,7 @@
   talosctl,
   kubectl,
   fluxcd,
+  kubevirt,
   sops,
   age,
   secretspec,
@@ -62,6 +63,7 @@ mkShell {
       talosctl # Talos Linux node management
       kubectl # Kubernetes CLI
       fluxcd # Inspect and reconcile Flux resources
+      kubevirt # virtctl: restart, and reach the consoles of, the users' VPSes
       sops # Edit the encrypted secrets under k8s/clusters/
       age # Generate the keys sops encrypts to
       secretspec # Supplies the secrets declared in secretspec.toml
