@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
 # Password recovery by email: authentik 2026.11.1's example blueprint
 # example/flows-recovery-email-verification.yaml, which authentik ships but
-# doesn't apply, renamed and with a Guenivir subject on its email. Compare it
-# with the upstream file when upgrading authentik.
+# doesn't apply, renamed and with Guenivir's subject and template on its email.
+# Compare it with the upstream file when upgrading authentik.
 version: 1
 metadata:
   name: Guenivir - Recovery
@@ -62,7 +62,7 @@ entries:
       from_address: system@authentik.local
       token_expiry: minutes=30
       subject: Reset your Guenivir password
-      template: email/password_reset.html
+      template: guenivir-password-reset.html
       activate_user_on_success: true
       recovery_max_attempts: 5
       recovery_cache_timeout: minutes=5

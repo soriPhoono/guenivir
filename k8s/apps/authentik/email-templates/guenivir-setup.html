@@ -1,0 +1,19 @@
+{% extends "guenivir-layout.html" %}
+
+{% block title %}Your Guenivir account is ready{% endblock %}
+
+{% block heading %}Your Guenivir account is ready{% endblock %}
+
+{% block content %}
+<p style="margin: 0 0 12px;">Hi {{ user.name }},</p>
+<p style="margin: 0 0 12px;">An account has been made for you on Guenivir. It's how you sign in to the apps Guenivir runs.</p>
+<p style="margin: 0;">Your username is <strong>{{ user.username }}</strong>. You can also sign in with this email address. To start, choose a password:</p>
+{% endblock %}
+
+{% block button %}Choose your password{% endblock %}
+
+{% block after_button %}
+<p style="margin: 0; color: #52525b;">This link expires in {{ expires|timeuntil }}. After that, use "Forgot password?" on the sign-in page to get a new one.</p>
+{% endblock %}
+
+{% block footer %}You're getting this email because you were added to Guenivir. If you weren't expecting it, you can ignore it.{% endblock %}

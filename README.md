@@ -561,6 +561,16 @@ own `authentik Admins` group. `recovery.yaml` is authentik's example recovery
 flow, copied; compare it with the image's
 `/blueprints/example/flows-recovery-email-verification.yaml` when upgrading.
 
+The setup and password reset emails use Guenivir's own templates, in
+`k8s/apps/authentik/email-templates/`, mounted at `/templates`, where authentik
+finds custom templates by file name. Each `.html` has a `.txt` beside it for
+mail clients without HTML. authentik reads templates when it starts, so restart
+the server and worker after changing one:
+
+```sh
+kubectl -n authentik rollout restart deploy/authentik-server deploy/authentik-worker
+```
+
 #### Users
 
 Each user's stack declares their account. Their folder,

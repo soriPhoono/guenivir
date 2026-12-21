@@ -22,6 +22,16 @@ spec:
             secretKeyRef:
               name: authentik-db-app
               key: password
+      # Guenivir's email templates, see email-templates/. authentik reads them
+      # when it starts; restart both pods after changing one.
+      volumes:
+        - name: email-templates
+          configMap:
+            name: authentik-email-templates
+      volumeMounts:
+        - name: email-templates
+          mountPath: /templates
+          readOnly: true
       # The restricted pod security standard. The image runs as uid 1000.
       securityContext:
         runAsNonRoot: true
