@@ -3,7 +3,7 @@
 # combos for fallback. Headroom compresses requests on the way, and 9router
 # fails open if it is down. Other stacks reach the API at
 # http://9router:20128/v1 on the shared "inference" network; the dashboard is
-# https://9router-sphoono-dev.<tailnet>.ts.net, published by DockTail.
+# https://9router-${SERVICE_SUFFIX}.${TAILNET_DOMAIN}, published by DockTail.
 services:
   9router:
     image: decolua/9router:0.6.3
@@ -56,7 +56,7 @@ services:
       - inference
     labels:
       docktail.service.enable: "true"
-      docktail.service.name: 9router-sphoono-dev
+      docktail.service.name: 9router-${SERVICE_SUFFIX:?}
       docktail.service.port: "20128"
       docktail.service.service-port: "443"
       docktail.service.network: inference
