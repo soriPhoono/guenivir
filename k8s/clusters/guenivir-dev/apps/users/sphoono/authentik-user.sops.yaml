@@ -1,0 +1,23 @@
+# sphoono's authentik account: display name and email.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: authentik-user
+stringData:
+  name: ENC[AES256_GCM,data:w64ZudAVZQ==,iv:BOK+Ewmgd/Umf73ALfSMmIje7lFs0VxoOd0viAUfuyw=,tag:56/6It4Yf4xSZQxXBh1K2Q==,type:str]
+  email: ENC[AES256_GCM,data:+Em5dBChOaEMzHZ2JPwMZsmH0SI=,iv:f/sa6sI54lZKJWhC3qPKL4ptgRaQn0VwSCwTKvRqmGw=,tag:XuCyvwKngbbn7GWHsVXgPw==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB2eGpNem9mMm9OOHRRQ1lx
+        L1diWnJraVlBcTBZZmUybktxNWhrLzE3UTM4CnZwR0NOb3VoT20vWVRQM0pJOVpt
+        N2ZxNmI0b0h6WUNsVmMzOUordGRrUlEKLS0tIG81alF1MmhMOCtuVTRQRk0rYzV4
+        YVBqN2s3SWNDT2lWSWlmeGdweEQzR28Kv2dI1zDGomI2MUReIkeIYPO83nka4Q3k
+        /Y3Yd7+fLR49v44v+awxCicDk/s0Kwy5W7jwKPw1LYUA+XJPGn2ZEw==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age14swy3g4r4mr87vzzv2ra4uru4q2k4a3eg4tq0pms8qfyept08yrs8tvvqx
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-21T21:48:28Z"
+  mac: ENC[AES256_GCM,data:jqVvs0yJEWGUDkyw24CO679G0RRuK8BDeATMT53Mq4t4lfluUnTKi2lMrE6gzttZ1vBiapYv+l17i+iMmcTAdbtXkwg7pG0nuNKl4w7UQM5+FQlVR2Prhccvze31tR+SEVIJ06GcKXvQWlOU7sWepuruWbbQqhux/07UcEeuVtY=,iv:JbrGGfvHTACa4cWe+y8RM9q9hDwwIyUSs773NhyNdew=,tag:CF0IMoUDcXSRhMCpSMFyPw==,type:str]
+  version: 3.13.3

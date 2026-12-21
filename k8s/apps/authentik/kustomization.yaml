@@ -11,5 +11,13 @@ resources:
   - release.yaml
   - ingress.yaml
   - network-policy.yaml
+# Mounted into the worker, which applies them, see release.yaml.
+configMapGenerator:
+  - name: authentik-blueprints
+    files:
+      - blueprints/guenivir.yaml
+      - blueprints/recovery.yaml
+generatorOptions:
+  disableNameSuffixHash: true
 components:
   - ../../components/app-baseline

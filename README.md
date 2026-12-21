@@ -262,8 +262,9 @@ a VPS for the user's own containers, which runs the Docker Compose projects in
 their `stacks/<user>/` folder. `k8s/clusters/<cluster_name>/apps/users/<user>/`
 includes it, sets the namespace, adds the app baseline and the VPS's settings
 and secrets. Everything of the user's carries their Tailscale tag,
-`tag:guenivir-user-<user>`, so only that user can reach it. To add a user, copy
-another user's folder and stacks folder, change the names, create their
+`tag:guenivir-user-<user>`, so only that user can reach it. The stack also
+keeps the user's authentik account, see [authentik](#authentik). To add a user,
+copy another user's folder and stacks folder, change the names, create their
 secrets, and add the folder to the cluster's `apps/kustomization.yaml`.
 
 ### VPS
@@ -551,6 +552,40 @@ secretspec run -- sops -d k8s/clusters/guenivir-dev/apps/authentik/authentik-sec
 
 Never change `AUTHENTIK_SECRET_KEY` once set: it signs sessions and encrypts
 stored secrets.
+
+`k8s/apps/authentik/blueprints/` is what every cluster's authentik shares,
+applied by authentik itself: the `members` and `guests` groups, password
+recovery by email ("Forgot password?" on the sign-in page), the setup email,
+and the `guenivir-provisioner` service account. Admins belong to authentik's
+own `authentik Admins` group. `recovery.yaml` is authentik's example recovery
+flow, copied; compare it with the image's
+`/blueprints/example/flows-recovery-email-verification.yaml` when upgrading.
+
+#### Users
+
+Each user's stack declares their account. Their folder,
+`k8s/clusters/<cluster_name>/apps/users/<user>/`, has:
+
+- `authentik-user.yaml`, a ConfigMap with the `username` and the comma-separated
+  `groups`, such as `members` or `members,authentik Admins`. The account's
+  groups are exactly these; groups added by hand are removed.
+- `authentik-user.sops.yaml`, a Secret with the display `name` and `email`.
+- `../common`, which brings the `authentik-provisioner` Secret: the
+  provisioner's API `token` and authentik's `url`. It's one file for every user;
+  the token must match `GUENIVIR_PROVISIONER_TOKEN` in `authentik-secrets`.
+
+The stack's `authentik-user` CronJob runs every 15 minutes. It writes the
+user's blueprint, `user-<user>`, into authentik, which applies it when it
+changes; it appears under Customization > Blueprints. A user who has never
+signed in then gets an email, once, with a link to choose a password, valid for
+3 days. After that, "Forgot password?" sends a new one. To send the setup
+email again, delete the `guenivir/setup-email-sent` attribute from the user in
+authentik.
+
+The provisioner can write blueprints, which can change anything in authentik,
+so treat its token like an admin password. Removing a user's folder leaves
+their authentik account; deactivate it in authentik. Guests and family without
+a stack are added by hand in authentik.
 
 ## Publishing apps
 

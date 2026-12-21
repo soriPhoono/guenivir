@@ -10,5 +10,8 @@ resources:
   - vps-config.yaml
   - vps-secrets.sops.yaml
   - vps-restic.sops.yaml # the VPS backup's restic repository and B2 key
+  - authentik-user.yaml
+  - authentik-user.sops.yaml # display name and email
+  - ../common
 components:
   - ../../../../../components/app-baseline
