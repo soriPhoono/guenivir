@@ -71,6 +71,9 @@ services:
     env_file: secrets.sops.env # INITIAL_PASSWORD, NINEROUTER_API_KEY
     volumes:
       - ./seed.mjs:/seed/seed.mjs:ro
+    labels:
+      # Tells Doco-CD it should exit, with 0, rather than keep running.
+      cd.doco.deployment.one_shot: "true"
     mem_limit: 256m
     read_only: true
     cap_drop:
