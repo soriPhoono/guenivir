@@ -31,11 +31,15 @@ entries:
       domain: authentik-default
     attrs:
       flow_recovery: !Find [authentik_flows.flow, [slug, default-recovery-flow]]
-  # "Forgot password?" on the sign-in page.
+  # "Forgot password?" on the sign-in page. authentik validates the whole
+  # stage, so this repeats its default user_fields.
   - model: authentik_stages_identification.identificationstage
     identifiers:
       name: default-authentication-identification
     attrs:
+      user_fields:
+        - email
+        - username
       recovery_flow: !Find [authentik_flows.flow, [slug, default-recovery-flow]]
   # The email a new user gets, with a link into the recovery flow to choose
   # their password. Not bound to a flow; the Job names it when sending.
