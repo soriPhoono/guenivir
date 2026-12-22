@@ -11,6 +11,7 @@ resources:
   - release.yaml
   - ingress.yaml
   - public.yaml
+  - forward-auth.yaml
   - network-policy.yaml
 # Mounted into the worker, which applies them, see release.yaml.
 configMapGenerator:
@@ -21,6 +22,7 @@ configMapGenerator:
       - blueprints/app-grafana.yaml
       - blueprints/app-matrix.yaml
       - blueprints/app-flux.yaml
+      - blueprints/forward-auth.yaml
   # Mounted at /templates in both pods, where authentik finds custom email
   # templates by file name. The blueprints' email stages use them.
   - name: authentik-email-templates

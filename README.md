@@ -690,6 +690,57 @@ re-tag a running proxy. After changing the annotation, delete the Ingress and
 let Flux recreate it: the operator removes the old device, and the new proxy
 joins with the new tag under the same hostname.
 
+### Behind authentik
+
+An app with no login of its own goes behind authentik's forward auth: Traefik
+asks authentik, for every request, whether the person may in, and sends them to
+sign in first. Prefer OIDC when the app supports it, as Grafana does. The path
+is tailnet, Tailscale proxy, Traefik, app. A Tailscale Ingress only reaches
+Services in its own namespace, so the app's Ingress lives in `traefik`:
+
+- `k8s/apps/<app>/tailnet/`, with `namespace: traefik`, holds the Tailscale
+  Ingress, whose backend is the `traefik` Service's `web` port. List it in
+  `k8s/apps/kustomization.yaml` after the app, and patch its hostname per
+  cluster like any Tailscale Ingress.
+- The app's own namespace holds a Traefik `IngressRoute`. It matches the
+  tailnet hostname by pattern, so the tailnet's name stays out of Git, and
+  sends authentik's callback path to authentik:
+
+  ```yaml
+  apiVersion: traefik.io/v1alpha1
+  kind: IngressRoute
+  metadata:
+    name: example
+  spec:
+    entryPoints: [web]
+    routes:
+      - match: HostRegexp(`^example(-dev)?\..+\.ts\.net$`) && PathPrefix(`/outpost.goauthentik.io/`)
+        priority: 100
+        services:
+          - name: authentik-server
+            namespace: authentik
+            port: 80
+      - match: HostRegexp(`^example(-dev)?\..+\.ts\.net$`)
+        middlewares:
+          - name: forward-auth
+            namespace: authentik
+        services:
+          - name: example
+            port: 80
+  ```
+
+- A NetworkPolicy lets the `traefik` namespace reach the app's port.
+- `k8s/apps/authentik/blueprints/app-<app>.yaml` defines a proxy provider with
+  `mode: forward_single` and `external_host: !Env GUENIVIR_<APP>_URL`, the
+  application, and the groups allowed in, as the OIDC apps' blueprints do.
+  authentik fills in the provider's OAuth settings itself. Add the URL to
+  `authentik-secrets`, and the provider to `blueprints/forward-auth.yaml`,
+  which lists every provider the embedded outpost serves.
+
+The app receives the person in `X-authentik-username`, `X-authentik-groups`,
+`X-authentik-email` and the other headers listed in
+`k8s/apps/authentik/forward-auth.yaml`.
+
 ## Before deploying production
 
 `guenivir` still needs the following, which depend on its hardware and age key:

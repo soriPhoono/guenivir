@@ -18,6 +18,11 @@ spec:
     providers:
       kubernetesGateway:
         enabled: true
+      # Traefik's own IngressRoutes and Middlewares, for apps behind authentik's
+      # forward auth. Their routes reach authentik in its namespace, and use its
+      # shared forward-auth Middleware, see "Behind authentik" in the README.
+      kubernetesCRD:
+        allowCrossNamespace: true
     # cloudflared sends public requests here with the original scheme and
     # client in X-Forwarded-*. Trust those from pods, in Talos's default pod
     # subnet, so apps behind the tunnel know they were reached over https.
