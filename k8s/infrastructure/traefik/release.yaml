@@ -18,6 +18,14 @@ spec:
     providers:
       kubernetesGateway:
         enabled: true
+    # cloudflared sends public requests here with the original scheme and
+    # client in X-Forwarded-*. Trust those from pods, in Talos's default pod
+    # subnet, so apps behind the tunnel know they were reached over https.
+    ports:
+      web:
+        forwardedHeaders:
+          trustedIPs:
+            - 10.244.0.0/16
     # Apps attach an HTTPRoute to this Gateway from their own namespace.
     gateway:
       name: traefik
