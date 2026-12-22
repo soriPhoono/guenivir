@@ -608,6 +608,20 @@ so treat its token like an admin password. Removing a user's folder leaves
 their authentik account; deactivate it in authentik. Guests and family without
 a stack are added by hand in authentik.
 
+#### Signing in to apps
+
+Apps sign in through authentik's public hostname with OIDC. Each has a blueprint,
+`k8s/apps/authentik/blueprints/app-<app>.yaml`, with its provider, application
+and the groups allowed in. Its URL and client secret come from
+`authentik-secrets` as `GUENIVIR_<APP>_URL` and `GUENIVIR_<APP>_CLIENT_SECRET`,
+and the app's own Secret repeats the client secret.
+
+- **Grafana**: only `authentik Admins`, who become Grafana server admins.
+  `k8s/clusters/<cluster_name>/infrastructure/grafana-oidc.sops.yaml` holds
+  `GF_SERVER_ROOT_URL` and `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`, and the
+  `victoria-metrics` HelmRelease sets `grafana.env.AUTHENTIK_URL` per cluster.
+  The local `admin` login stays, for when authentik is down.
+
 ## Publishing apps
 
 A private app gets an Ingress with the class `tailscale`.

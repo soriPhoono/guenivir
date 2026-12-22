@@ -67,6 +67,30 @@ spec:
       # Downloaded from grafana.com when Grafana starts.
       plugins:
         - victoriametrics-logs-datasource@0.36.1
+      # Sign-in through authentik, for its "authentik Admins" group alone, who
+      # become Grafana server admins. Each cluster sets AUTHENTIK_URL, its
+      # public authentik, and supplies the grafana-oidc Secret with
+      # GF_SERVER_ROOT_URL and GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET. The local
+      # admin login stays, for when authentik is down.
+      envFromSecret: grafana-oidc
+      env:
+        AUTHENTIK_URL: https://auth.cryptic-coders.net
+      grafana.ini:
+        auth:
+          signout_redirect_url: $__env{AUTHENTIK_URL}/application/o/grafana/end-session/
+        auth.generic_oauth:
+          enabled: true
+          name: authentik
+          client_id: grafana
+          scopes: openid profile email
+          auth_url: $__env{AUTHENTIK_URL}/application/o/authorize/
+          token_url: $__env{AUTHENTIK_URL}/application/o/token/
+          api_url: $__env{AUTHENTIK_URL}/application/o/userinfo/
+          use_pkce: true
+          login_attribute_path: preferred_username
+          role_attribute_path: contains(groups, 'authentik Admins') && 'GrafanaAdmin'
+          role_attribute_strict: true
+          allow_assign_grafana_admin: true
     # The kubelet scrapes copy each node's labels onto its series. KubeVirt
     # labels its nodes with every CPU feature and model, over 550 labels, so
     # VictoriaMetrics rejected the worker's kubelet and cAdvisor series for
