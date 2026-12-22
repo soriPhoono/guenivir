@@ -504,7 +504,10 @@ the `data` volume.
 homeserver that every tailnet member shares, at `matrix-dev` on `guenivir-dev`,
 with the permanent server name `matrix-dev.cryptic-coders.net`. It is also the
 bus the agents talk over: each agent gets a bot account.
-Registration is closed; create accounts with the shared secret:
+People sign in through authentik, which makes their Matrix account on first
+sign-in, named after their authentik username, see
+[Signing in to apps](#signing-in-to-apps). Registration is closed; create bot
+accounts with the shared secret:
 
 ```sh
 kubectl -n matrix exec -it deploy/synapse -- register_new_matrix_user \
@@ -516,8 +519,10 @@ Cloud plugin archives WAL continuously and takes nightly base backups to B2,
 kept for 14 days. Each cluster supplies, in `k8s/clusters/<cluster_name>/apps/matrix/`:
 
 - `cluster.yaml` with the `server_name`;
-- `synapse-secrets`, whose `secrets.yaml` holds `public_baseurl` and the
-  `registration_shared_secret`, `macaroon_secret_key` and `form_secret`;
+- `synapse-secrets`, whose `secrets.yaml` holds `public_baseurl`, the
+  `registration_shared_secret`, `macaroon_secret_key` and `form_secret`, and
+  `oidc_providers`, the sign-in through authentik with its client secret.
+  Restart Synapse after changing it;
 - `synapse-db-b2` with the B2 key for the database's backups, and
   `synapse-restic` for the signing key and media volume.
 
@@ -621,6 +626,9 @@ and the app's own Secret repeats the client secret.
   `GF_SERVER_ROOT_URL` and `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`, and the
   `victoria-metrics` HelmRelease sets `grafana.env.AUTHENTIK_URL` per cluster.
   The local `admin` login stays, for when authentik is down.
+- **Matrix**: `members` and `authentik Admins`. The provider is
+  `oidc_providers` in `synapse-secrets`, since Synapse can't read its client
+  secret from a file, with the cluster's public authentik as its issuer.
 
 ## Publishing apps
 
