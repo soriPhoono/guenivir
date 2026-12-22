@@ -239,6 +239,18 @@ it when creating a cluster, not on a running one. Both clusters need it, because
 An app that keeps data also needs its volumes backed up, see
 [Backing up a volume](#backing-up-a-volume).
 
+An app that reads a Secret or ConfigMap only when it starts, as most do from
+environment variables or config files, should name it in an annotation on its
+Deployment, so [Reloader](https://github.com/stakater/Reloader) restarts it when
+the Secret or ConfigMap changes:
+
+```yaml
+metadata:
+  annotations:
+    secret.reloader.stakater.com/reload: example-secrets
+    configmap.reloader.stakater.com/reload: example-config
+```
+
 Every app includes the `k8s/components/app-baseline` component, which needs
 the app's `kustomization.yaml` to set `namespace:`:
 
@@ -521,8 +533,7 @@ kept for 14 days. Each cluster supplies, in `k8s/clusters/<cluster_name>/apps/ma
 - `cluster.yaml` with the `server_name`;
 - `synapse-secrets`, whose `secrets.yaml` holds `public_baseurl`, the
   `registration_shared_secret`, `macaroon_secret_key` and `form_secret`, and
-  `oidc_providers`, the sign-in through authentik with its client secret.
-  Restart Synapse after changing it;
+  `oidc_providers`, the sign-in through authentik with its client secret;
 - `synapse-db-b2` with the B2 key for the database's backups, and
   `synapse-restic` for the signing key and media volume.
 
@@ -580,12 +591,8 @@ flow, copied; compare it with the image's
 The setup and password reset emails use Guenivir's own templates, in
 `k8s/apps/authentik/email-templates/`, mounted at `/templates`, where authentik
 finds custom templates by file name. Each `.html` has a `.txt` beside it for
-mail clients without HTML. authentik reads templates when it starts, so restart
-the server and worker after changing one:
-
-```sh
-kubectl -n authentik rollout restart deploy/authentik-server deploy/authentik-worker
-```
+mail clients without HTML. authentik reads them only at start, so Reloader
+restarts it when they change, as it does for `authentik-secrets`.
 
 #### Users
 

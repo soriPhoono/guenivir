@@ -11,6 +11,7 @@ resources:
   - gateway-api
   - kubevirt
   - metrics-server
+  - reloader # restarts monitoring's Grafana, and apps, when their Secrets change
   - monitoring
   - snapshot-controller
   - tailscale
