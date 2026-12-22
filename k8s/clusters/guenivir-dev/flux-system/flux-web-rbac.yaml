@@ -1,0 +1,16 @@
+# The Flux web UI acts as whoever signed in through authentik, by their email
+# and groups. authentik's admins get Flux Operator's flux-web-admin role: read
+# access to everything, and acting on Flux resources and workloads, such as
+# reconciling or suspending them.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: flux-web-authentik-admins
+subjects:
+  - kind: Group
+    name: authentik Admins
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: flux-web-admin
+  apiGroup: rbac.authorization.k8s.io
