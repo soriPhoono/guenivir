@@ -4,6 +4,10 @@ metadata:
   name: synapse
   labels:
     app.kubernetes.io/name: synapse
+  # Synapse reads its configuration only at start.
+  annotations:
+    secret.reloader.stakater.com/reload: synapse-secrets
+    configmap.reloader.stakater.com/reload: synapse-config,synapse-cluster
 spec:
   # Synapse's media and signing key live on a ReadWriteOnce volume.
   replicas: 1

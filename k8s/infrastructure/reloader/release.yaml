@@ -1,0 +1,31 @@
+# Restarts a Deployment when a Secret or ConfigMap it reads only at start
+# changes, so a change in Git reaches the app without a manual restart. It
+# acts only on Deployments that name what to watch, with annotations such as
+#
+#   secret.reloader.stakater.com/reload: "example-secrets"
+#   configmap.reloader.stakater.com/reload: "example-config"
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: reloader
+  namespace: reloader
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: reloader
+  values:
+    reloader:
+      readOnlyRootFileSystem: true
+      deployment:
+        containerSecurityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi

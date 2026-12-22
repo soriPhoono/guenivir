@@ -13,6 +13,11 @@ spec:
     name: authentik
   values:
     global:
+      # The server and worker read authentik-secrets and the email templates
+      # only at start. Blueprints aren't listed: authentik reloads those itself.
+      deploymentAnnotations:
+        secret.reloader.stakater.com/reload: authentik-secrets
+        configmap.reloader.stakater.com/reload: authentik-email-templates
       envFrom:
         - secretRef:
             name: authentik-secrets
@@ -22,8 +27,7 @@ spec:
             secretKeyRef:
               name: authentik-db-app
               key: password
-      # Guenivir's email templates, see email-templates/. authentik reads them
-      # when it starts; restart both pods after changing one.
+      # Guenivir's email templates, see email-templates/.
       volumes:
         - name: email-templates
           configMap:
