@@ -629,6 +629,11 @@ and the app's own Secret repeats the client secret.
 - **Matrix**: `members` and `authentik Admins`. The provider is
   `oidc_providers` in `synapse-secrets`, since Synapse can't read its client
   secret from a file, with the cluster's public authentik as its issuer.
+- **Flux web UI**: only `authentik Admins`, who get Flux Operator's
+  `flux-web-admin` role through `flux-web-rbac.yaml`; Flux acts as the signed-in
+  person. `k8s/clusters/<cluster_name>/flux-system/flux-web-config.sops.yaml`
+  holds the UI's whole configuration, URL and client secret included, and
+  `flux-operator-values.yaml` points `web.configSecretName` at it.
 
 ## Publishing apps
 
@@ -693,7 +698,11 @@ joins with the new tag under the same hostname.
   it from `guenivir-dev` with `sops`.
 - In `k8s/clusters/guenivir/apps/`, Matrix's and authentik's secrets,
   hostnames and database backups, as on `guenivir-dev`. Generate a new
-  `AUTHENTIK_SECRET_KEY` and bootstrap password rather than copying dev's.
+  `AUTHENTIK_SECRET_KEY`, bootstrap password, provisioner token and client
+  secrets rather than copying dev's. Signing in to apps also needs
+  `grafana-oidc` in `infrastructure/`, `flux-web-config` and `flux-web-rbac.yaml`
+  in `flux-system/`, and Synapse's `oidc_providers`, each pointing at
+  `auth.cryptic-coders.net`.
 - A dead man's switch for Alertmanager: route the always-firing `Watchdog`
   alert to an outside heartbeat service, which warns when it stops arriving.
   `guenivir-dev` sends it nowhere, so a broken alerting pipeline is silent.

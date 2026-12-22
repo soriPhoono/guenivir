@@ -1,6 +1,7 @@
 # Flux Operator's Web UI, private to the tailnet. Each cluster sets its own
-# hostname. Without single sign-on the UI is read-only and hides Secrets and
-# ConfigMaps; the chart's NetworkPolicy already admits the Tailscale proxy.
+# hostname. With a cluster's flux-web-config, people sign in through authentik
+# and act with their own RBAC; without it the UI is read-only and hides Secrets
+# and ConfigMaps. The chart's NetworkPolicy already admits the Tailscale proxy.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

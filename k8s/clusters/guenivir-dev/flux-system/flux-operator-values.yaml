@@ -1,2 +1,5 @@
 # Helm values for Flux Operator, used by both the bootstrap and the HelmRelease.
-{}
+web:
+  # The web UI's sign-in through authentik, and its URL. The operator watches
+  # this Secret, so the UI waits for it when Flux hasn't applied it yet.
+  configSecretName: flux-web-config
