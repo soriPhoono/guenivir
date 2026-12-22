@@ -20,6 +20,11 @@ entries:
         - authentik_flows.flow
         - [slug, default-provider-invalidation-flow]
       client_type: confidential
+      # authentik allows no grant types unless they're listed. refresh_token
+      # keeps the UI signed in, with the offline_access scope below.
+      grant_types:
+        - authorization_code
+        - refresh_token
       client_id: flux-web
       client_secret: !Env GUENIVIR_FLUX_CLIENT_SECRET
       redirect_uris:
@@ -28,7 +33,6 @@ entries:
       signing_key: !Find
         - authentik_crypto.certificatekeypair
         - [name, authentik Self-signed Certificate]
-      # offline_access keeps the UI signed in with refresh tokens.
       property_mappings:
         - !Find
           - authentik_providers_oauth2.scopemapping
