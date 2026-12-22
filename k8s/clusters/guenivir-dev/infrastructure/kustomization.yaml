@@ -7,6 +7,7 @@ resources:
   - tailscale-oauth.sops.yaml
   - alertmanager-smtp.sops.yaml
   - alertmanager-config.sops.yaml
+  - grafana-oidc.sops.yaml # Grafana's root URL and authentik client secret
   - cloudflare-tunnel # after the operator, in ../../../infrastructure
 patches:
   - patch: |-
@@ -51,6 +52,9 @@ patches:
         namespace: monitoring
       spec:
         values:
+          grafana:
+            env:
+              AUTHENTIK_URL: https://auth-dev.cryptic-coders.net
           vmsingle:
             spec:
               retentionPeriod: 14d

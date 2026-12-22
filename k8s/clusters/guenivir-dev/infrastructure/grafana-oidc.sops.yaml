@@ -1,0 +1,25 @@
+# Grafana's own URL, which names the tailnet, and its authentik client secret,
+# which must match GUENIVIR_GRAFANA_CLIENT_SECRET in authentik-secrets.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: grafana-oidc
+  namespace: monitoring
+stringData:
+  GF_SERVER_ROOT_URL: ENC[AES256_GCM,data:2bNr8criIRmhIK7zNVk6aPqQOJBVpONKHyy4ghyKQcQjfTkMNHeE2s2L,iv:btM04F9etPEcijd5gmaifFEc1uuTqde14poWshrrvxg=,tag:J6hcRFojmOo0EDRrBUqCRQ==,type:str]
+  GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: ENC[AES256_GCM,data:BUhZZxhEGINOsgPV9W+KwBQwGJ8toaEp9PSx9+BmenKkuc2kzfykK4pDV/udDKGZd9f4s85jhNjyiyTUUCPr4Q==,iv:raR1CLcLAWRbBi7n11tvFTUZc37Njtwvu+1xBpGmz88=,tag:GnuzBzJ8xgwM+wBo3toUtQ==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAva1h0WkFwc1lsbWlKTVY0
+        OWYyMUxwd0d5dHJ1Qjd3aVQ1Zy9DcTVJOUdrCkRXK1FONStaSTdIMGd0bWhtc0hP
+        eis1RXBMRVZSR2duN3FURDlnSHZQcVkKLS0tIDhVVEpkN1BadW1WY3lNY3hzcVFX
+        VmdjaGkxTXptMFR1UmJmaE16M3BYa0EKYW6QEEbwifGXcRCr8YHg55SwNLrqo4PA
+        jTyai0/70b/N4+1/cRjqqn/RryoaIxrtkhJkMahOLOZ4QYBXy2Va7w==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age14swy3g4r4mr87vzzv2ra4uru4q2k4a3eg4tq0pms8qfyept08yrs8tvvqx
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-22T15:14:37Z"
+  mac: ENC[AES256_GCM,data:z9e+mxmVCejn5Li4O5lR3uqJZLaIhkZ93nvglIqMCJlKjTZYaNx6KLmNcHQY0uILhigNCPPchfUziN+wNgnQtQn+66N1YCTH87Aeom/guXHLSp4MVZZm8X7MZMdiusJ0LkKHZg75z6T6VKsvISsSEmVpqzdchnnlWFnD/hTljsA=,iv:fxt9RwT3RzRQSVL+DcU88QA05n2c9CH79Ik4uuunFfo=,tag:kH7+O4vkdRhuuxVYq3ANBA==,type:str]
+  version: 3.13.3
