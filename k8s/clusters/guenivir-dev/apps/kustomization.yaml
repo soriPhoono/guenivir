@@ -42,6 +42,33 @@ patches:
       kind: Ingress
       name: authentik
       namespace: authentik
+  - patch: |-
+      - op: replace
+        path: /spec/values/authentik/web/base_url
+        value: https://auth-dev.cryptic-coders.net
+    target:
+      kind: HelmRelease
+      name: authentik
+      namespace: authentik
+  - patch: |-
+      - op: replace
+        path: /subjects/0/spec/fqdn
+        value: auth-dev.cryptic-coders.net
+      - op: replace
+        path: /tunnelRef/name
+        value: guenivir-dev
+    target:
+      kind: TunnelBinding
+      name: authentik
+      namespace: authentik
+  - patch: |-
+      - op: replace
+        path: /spec/hostnames/0
+        value: auth-dev.cryptic-coders.net
+    target:
+      kind: HTTPRoute
+      name: authentik-public
+      namespace: authentik
   # As for synapse-db, to the ObjectStore in authentik/.
   - patch: |-
       - op: add

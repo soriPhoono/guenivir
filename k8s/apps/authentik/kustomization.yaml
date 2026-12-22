@@ -1,6 +1,6 @@
 # authentik: single sign-on and user management for everyone on the cluster.
-# Each cluster sets the hostname and supplies the secrets and the database's
-# object store; see the README.
+# Each cluster sets the hostnames and tunnel, and supplies the secrets and the
+# database's object store; see the README.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: authentik
@@ -10,6 +10,7 @@ resources:
   - source.yaml
   - release.yaml
   - ingress.yaml
+  - public.yaml
   - network-policy.yaml
 # Mounted into the worker, which applies them, see release.yaml.
 configMapGenerator:

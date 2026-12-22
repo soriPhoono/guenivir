@@ -1,0 +1,66 @@
+# authentik on the internet, limited to what signing in, password recovery and
+# OIDC need: the flow pages and their API, the OIDC endpoints, and static
+# files. The admin interface and user settings stay on the tailnet hostname,
+# see ingress.yaml. Requests come through the cluster's Cloudflare tunnel to
+# Traefik, which routes only these paths. Each cluster sets the hostname and
+# its tunnel.
+apiVersion: networking.cfargotunnel.com/v1alpha1
+kind: TunnelBinding
+metadata:
+  name: authentik
+subjects:
+  - name: authentik-server
+    spec:
+      fqdn: auth.cryptic-coders.net
+      target: http://traefik.traefik.svc.cluster.local
+tunnelRef:
+  kind: ClusterTunnel
+  name: guenivir
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: authentik-public
+spec:
+  parentRefs:
+    - name: traefik
+      namespace: traefik
+  hostnames:
+    - auth.cryptic-coders.net
+  rules:
+    - matches:
+        # Sign-in, recovery, consent and sign-out pages.
+        - path:
+            type: PathPrefix
+            value: /if/flow/
+        - path:
+            type: PathPrefix
+            value: /api/v3/flows/executor/
+        # OIDC: discovery, authorize, token, userinfo, keys and sign-out.
+        - path:
+            type: PathPrefix
+            value: /application/o/
+        - path:
+            type: PathPrefix
+            value: /static/
+      backendRefs:
+        - name: authentik-server
+          port: 80
+    # authentik's user interface isn't public, so whoever lands on it, or on
+    # /, which leads there, gets a page saying they're signed in, see
+    # blueprints/guenivir.yaml.
+    - matches:
+        - path:
+            type: Exact
+            value: /
+        - path:
+            type: PathPrefix
+            value: /if/user/
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 302
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /if/flow/guenivir-signed-in/

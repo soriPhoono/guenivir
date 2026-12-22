@@ -38,6 +38,10 @@ spec:
         seccompProfile:
           type: RuntimeDefault
     authentik:
+      web:
+        # The URL people reach authentik at; each cluster sets its own. The
+        # authentik-base-url Job below copies it into authentik's settings.
+        base_url: https://auth.cryptic-coders.net
       postgresql:
         host: authentik-db-rw
         name: authentik
@@ -89,3 +93,81 @@ spec:
           memory: 1Gi
     serviceAccount:
       create: false
+    # authentik copies web.base_url into its own settings only when they have
+    # none. This Job, which Helm runs after every install and upgrade, such as
+    # one that changes base_url, makes them match: the stored base URL and the
+    # embedded outpost's authentik_host, which forward auth sends people to.
+    additionalObjects:
+      - apiVersion: batch/v1
+        kind: Job
+        metadata:
+          name: authentik-base-url
+          annotations:
+            helm.sh/hook: post-install,post-upgrade
+            helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+        spec:
+          backoffLimit: 2
+          activeDeadlineSeconds: 300
+          template:
+            metadata:
+              labels:
+                # Reaches the database, see network-policy.yaml.
+                app.kubernetes.io/name: authentik
+                app.kubernetes.io/component: base-url
+            spec:
+              restartPolicy: Never
+              automountServiceAccountToken: false
+              securityContext:
+                runAsNonRoot: true
+                seccompProfile:
+                  type: RuntimeDefault
+              containers:
+                - name: base-url
+                  image: '{{ .Values.global.image.repository }}:{{ include "authentik.defaultTag" . }}'
+                  args:
+                    - shell
+                    - -c
+                    - |
+                      from authentik.admin.models import SystemSettings
+                      from authentik.admin.utils import get_system_settings, normalize_base_url
+                      from authentik.lib.config import CONFIG
+                      from authentik.outposts.apps import MANAGED_OUTPOST
+                      from authentik.outposts.models import Outpost
+
+                      want = normalize_base_url(CONFIG.get("web.base_url", ""))
+                      if not want:
+                          raise SystemExit("AUTHENTIK_WEB__BASE_URL is not set")
+                      have = get_system_settings().base_url
+                      if have != want:
+                          SystemSettings.objects.update(base_url=want)
+                          print(f"base_url: {have} -> {want}")
+                      outpost = Outpost.objects.filter(managed=MANAGED_OUTPOST).first()
+                      if outpost and outpost.config.authentik_host != want:
+                          config = outpost.config
+                          print(f"embedded outpost: {config.authentik_host} -> {want}")
+                          config.authentik_host = want
+                          outpost.config = config
+                          outpost.save()
+                      print(f"base URL is {want}")
+                  envFrom:
+                    - secretRef:
+                        name: authentik
+                    - secretRef:
+                        name: authentik-secrets
+                  env:
+                    - name: AUTHENTIK_POSTGRESQL__PASSWORD
+                      valueFrom:
+                        secretKeyRef:
+                          name: authentik-db-app
+                          key: password
+                  securityContext:
+                    allowPrivilegeEscalation: false
+                    capabilities:
+                      drop:
+                        - ALL
+                  resources:
+                    requests:
+                      cpu: 50m
+                      memory: 256Mi
+                    limits:
+                      memory: 768Mi

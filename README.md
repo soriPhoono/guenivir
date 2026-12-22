@@ -527,21 +527,32 @@ should publish only `/_matrix/federation`, `/_matrix/key` and `/.well-known`.
 ### authentik
 
 `k8s/apps/authentik/` runs [authentik](https://goauthentik.io), the single
-sign-on for the cluster's people and apps, at `auth-dev` on `guenivir-dev`. Every
-tailnet member can reach it; authentik decides who is an admin. It keeps all
-its state, cache and task queue included, in a CloudNativePG database backed up
-like Synapse's. Uploaded files aren't kept across restarts, so give
-applications icons by URL.
+sign-on for the cluster's people and apps. Every tailnet member can reach all
+of it at `auth-dev` on `guenivir-dev`; authentik decides who is an admin. The
+internet reaches only what signing in, password recovery and OIDC need, at
+`auth-dev.cryptic-coders.net` (`auth.cryptic-coders.net` on `guenivir`): the
+flow pages and their API, `/application/o/` and static files, see
+`public.yaml`. Anyone who lands on `/` or the user interface there, as people do
+after choosing their password, gets a page saying they're signed in. Apps sign
+in through the public hostname, which their pods reach like any other site.
+
+It keeps all its state, cache and task queue included, in a CloudNativePG
+database backed up like Synapse's. Uploaded files aren't kept across restarts,
+so give applications icons by URL.
 
 Each cluster supplies, in `k8s/clusters/<cluster_name>/apps/authentik/`:
 
 - `authentik-secrets`, whose keys are environment variables:
   `AUTHENTIK_SECRET_KEY`, the `akadmin` user's `AUTHENTIK_BOOTSTRAP_PASSWORD`
   and `AUTHENTIK_BOOTSTRAP_EMAIL`, the Resend API key as
-  `AUTHENTIK_EMAIL__PASSWORD`, the sender as `AUTHENTIK_EMAIL__FROM`, and
-  `AUTHENTIK_WEB__BASE_URL`, the URL people reach it at, without which the
-  server won't start;
+  `AUTHENTIK_EMAIL__PASSWORD`, the sender as `AUTHENTIK_EMAIL__FROM`, and the
+  provisioner's token as `GUENIVIR_PROVISIONER_TOKEN`, see [Users](#users);
 - `authentik-db-b2` with the B2 key for the database's backups.
+
+The URL people reach authentik at is `authentik.web.base_url` in the HelmRelease,
+set per cluster. authentik copies it into its own settings only when they have
+none, so after every install and upgrade the `authentik-base-url` Job copies it
+again, along with the embedded outpost's host. A failed copy fails the upgrade.
 
 The bootstrap values take effect only on the first start. Sign in as `akadmin`
 with the password from:
@@ -599,11 +610,12 @@ a stack are added by hand in authentik.
 
 ## Publishing apps
 
-A private app gets an Ingress with the class `tailscale`. This is the only way to
-publish apps on `guenivir-dev`, which has the Cloudflare operator but no tunnel.
+A private app gets an Ingress with the class `tailscale`.
 
-On `guenivir`, a public app gets a `TunnelBinding` next to its Service, which also
-creates its DNS record:
+A public app gets a `TunnelBinding` next to its Service, which also creates its
+DNS record. Each cluster has its own Cloudflare tunnel, `guenivir` and
+`guenivir-dev`, in `k8s/clusters/<cluster_name>/infrastructure/cloudflare-tunnel/`,
+so a shared app patches `tunnelRef` and `fqdn` per cluster:
 
 ```yaml
 apiVersion: networking.cfargotunnel.com/v1alpha1
@@ -623,7 +635,11 @@ Use a single level of subdomain, because Cloudflare's free certificate covers no
 deeper. To route through Traefik, set `target` beside `fqdn` to
 `http://traefik.traefik.svc.cluster.local` and add an `HTTPRoute`.
 
-Before destroying `guenivir`, delete the bindings and then the `ClusterTunnel`.
+To publish only some paths, route through Traefik as authentik does in
+`k8s/apps/authentik/public.yaml`: Traefik trusts the `X-Forwarded-*` headers
+cloudflared sets, so apps see the original `https` scheme.
+
+Before destroying a cluster, delete its bindings and then its `ClusterTunnel`.
 Otherwise the tunnel and its DNS records stay in Cloudflare.
 
 Every private app's Ingress also sets `tailscale.com/tags`, which decides who
