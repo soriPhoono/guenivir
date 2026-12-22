@@ -41,6 +41,42 @@ entries:
         - email
         - username
       recovery_flow: !Find [authentik_flows.flow, [slug, default-recovery-flow]]
+  # Where the public hostname sends people who finish a flow with nowhere to
+  # go, such as choosing their password from the setup email: authentik would
+  # send them to its user interface, which is on the tailnet hostname only.
+  # public.yaml redirects / and /if/user/ here. Continue just shows it again.
+  - model: authentik_stages_prompt.prompt
+    id: signed-in-text
+    identifiers:
+      name: guenivir-signed-in-text
+    attrs:
+      field_key: guenivir_signed_in
+      label: Signed in # not shown for static text
+      type: static
+      initial_value: You're signed in. Return to the app you were using, or close this tab.
+      required: false
+      order: 0
+  - model: authentik_stages_prompt.promptstage
+    id: signed-in-stage
+    identifiers:
+      name: guenivir-signed-in
+    attrs:
+      fields:
+        - !KeyOf signed-in-text
+  - model: authentik_flows.flow
+    id: signed-in-flow
+    identifiers:
+      slug: guenivir-signed-in
+    attrs:
+      name: Guenivir - Signed in
+      title: You're all set
+      designation: authentication
+      authentication: none
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf signed-in-flow
+      stage: !KeyOf signed-in-stage
+      order: 10
   # The email a new user gets, with a link into the recovery flow to choose
   # their password. Not bound to a flow; the Job names it when sending.
   - model: authentik_stages_email.emailstage
