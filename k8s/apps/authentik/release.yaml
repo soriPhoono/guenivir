@@ -8,6 +8,15 @@ metadata:
   name: authentik
 spec:
   interval: 1h
+  # Covers the Job below, which waits for every blueprint.
+  timeout: 15m
+  # A slow first install, such as on a new cluster, is retried, not given up on.
+  install:
+    strategy:
+      name: RetryOnFailure
+  upgrade:
+    strategy:
+      name: RetryOnFailure
   chartRef:
     kind: OCIRepository
     name: authentik
@@ -44,7 +53,7 @@ spec:
     authentik:
       web:
         # The URL people reach authentik at; each cluster sets its own. The
-        # authentik-base-url Job below copies it into authentik's settings.
+        # authentik-post-deploy Job below copies it into authentik's settings.
         base_url: https://auth.cryptic-coders.net
       postgresql:
         host: authentik-db-rw
@@ -97,27 +106,32 @@ spec:
           memory: 1Gi
     serviceAccount:
       create: false
-    # authentik copies web.base_url into its own settings only when they have
-    # none. This Job, which Helm runs after every install and upgrade, such as
-    # one that changes base_url, makes them match: the stored base URL and the
-    # embedded outpost's authentik_host, which forward auth sends people to.
+    # Helm runs this Job after every install and upgrade, and fails the release
+    # if it fails. It does two things authentik doesn't do by itself:
+    #
+    # - authentik copies web.base_url into its own settings only when they have
+    #   none. This makes the stored base URL match, and the embedded outpost's
+    #   authentik_host, which forward auth sends people to.
+    # - Blueprints depend on each other, but authentik applies them in no set
+    #   order and retries a failed one only hourly. This has the worker apply
+    #   those that aren't up to date, one at a time, until all of them are.
     additionalObjects:
       - apiVersion: batch/v1
         kind: Job
         metadata:
-          name: authentik-base-url
+          name: authentik-post-deploy
           annotations:
             helm.sh/hook: post-install,post-upgrade
             helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
         spec:
           backoffLimit: 2
-          activeDeadlineSeconds: 300
+          activeDeadlineSeconds: 720
           template:
             metadata:
               labels:
                 # Reaches the database, see network-policy.yaml.
                 app.kubernetes.io/name: authentik
-                app.kubernetes.io/component: base-url
+                app.kubernetes.io/component: post-deploy
             spec:
               restartPolicy: Never
               automountServiceAccountToken: false
@@ -126,14 +140,20 @@ spec:
                 seccompProfile:
                   type: RuntimeDefault
               containers:
-                - name: base-url
+                - name: post-deploy
                   image: '{{ .Values.global.image.repository }}:{{ include "authentik.defaultTag" . }}'
                   args:
                     - shell
                     - -c
                     - |
+                      import time
+                      from pathlib import Path
+
                       from authentik.admin.models import SystemSettings
                       from authentik.admin.utils import get_system_settings, normalize_base_url
+                      from authentik.blueprints.models import BlueprintInstance
+                      from authentik.blueprints.v1.hash import blueprint_hash
+                      from authentik.blueprints.v1.tasks import apply_blueprint
                       from authentik.lib.config import CONFIG
                       from authentik.outposts.apps import MANAGED_OUTPOST
                       from authentik.outposts.models import Outpost
@@ -153,6 +173,38 @@ spec:
                           outpost.config = config
                           outpost.save()
                       print(f"base URL is {want}")
+
+                      blueprints = Path(CONFIG.get("blueprints_dir"))
+                      files = {
+                          str(f.relative_to(blueprints)): f.read_text()
+                          for f in blueprints.glob("mounted/*/*.yaml")
+                      }
+                      if not files:
+                          raise SystemExit("no blueprints are mounted")
+                      deadline = time.monotonic() + 540
+                      while True:
+                          # The worker adds an instance for each file at start.
+                          instances = {
+                              i.path: i for i in BlueprintInstance.objects.filter(path__in=files)
+                          }
+                          pending = [
+                              path
+                              for path, content in files.items()
+                              if path not in instances
+                              or instances[path].status != "successful"
+                              or instances[path].last_applied_hash != blueprint_hash(content)
+                          ]
+                          if not pending:
+                              break
+                          if time.monotonic() > deadline:
+                              raise SystemExit(f"blueprints not applied: {pending}")
+                          print(f"waiting for {pending}")
+                          for path in pending:
+                              if path in instances:
+                                  apply_blueprint.send(instances[path].pk)
+                                  time.sleep(5)
+                          time.sleep(5)
+                      print(f"all {len(files)} blueprints are applied")
                   envFrom:
                     - secretRef:
                         name: authentik
@@ -175,3 +227,12 @@ spec:
                       memory: 256Mi
                     limits:
                       memory: 768Mi
+                  # Where the worker has them, so their paths match.
+                  volumeMounts:
+                    - name: blueprints
+                      mountPath: /blueprints/mounted/cm-authentik-blueprints
+                      readOnly: true
+              volumes:
+                - name: blueprints
+                  configMap:
+                    name: authentik-blueprints

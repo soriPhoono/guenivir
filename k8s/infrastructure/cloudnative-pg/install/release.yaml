@@ -18,6 +18,13 @@ metadata:
   namespace: cnpg-system
 spec:
   interval: 1h
+  # A slow first install, such as on a new cluster, is retried, not given up on.
+  install:
+    strategy:
+      name: RetryOnFailure
+  upgrade:
+    strategy:
+      name: RetryOnFailure
   chart:
     spec:
       chart: cloudnative-pg
@@ -40,6 +47,13 @@ metadata:
   namespace: cnpg-system
 spec:
   interval: 1h
+  # A slow first install, such as on a new cluster, is retried, not given up on.
+  install:
+    strategy:
+      name: RetryOnFailure
+  upgrade:
+    strategy:
+      name: RetryOnFailure
   # The plugin registers with the operator, so it must come up after it.
   dependsOn:
     - name: cloudnative-pg

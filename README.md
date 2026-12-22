@@ -566,9 +566,11 @@ Each cluster supplies, in `k8s/clusters/<cluster_name>/apps/authentik/`:
 - `authentik-db-b2` with the B2 key for the database's backups.
 
 The URL people reach authentik at is `authentik.web.base_url` in the HelmRelease,
-set per cluster. authentik copies it into its own settings only when they have
-none, so after every install and upgrade the `authentik-base-url` Job copies it
-again, along with the embedded outpost's host. A failed copy fails the upgrade.
+set per cluster. After every install and upgrade, the `authentik-post-deploy`
+Job copies it into authentik's own settings, which authentik only does when they
+have none, along with the embedded outpost's host. The Job then waits for every
+blueprint in `blueprints/` to be applied, having authentik retry those that
+failed because one they need wasn't there yet. If it fails, so does the upgrade.
 
 The bootstrap values take effect only on the first start. Sign in as `akadmin`
 with the password from:
@@ -673,8 +675,8 @@ To publish only some paths, route through Traefik as authentik does in
 `k8s/apps/authentik/public.yaml`: Traefik trusts the `X-Forwarded-*` headers
 cloudflared sets, so apps see the original `https` scheme.
 
-Before destroying a cluster, delete its bindings and then its `ClusterTunnel`.
-Otherwise the tunnel and its DNS records stay in Cloudflare.
+Before destroying a cluster, remove its tunnel, see
+[Rebuilding a cluster](#rebuilding-a-cluster).
 
 Every private app's Ingress also sets `tailscale.com/tags`, which decides who
 may reach it under the tailnet policy, kept in the separate `tailscale-acl`
@@ -798,5 +800,41 @@ The app receives the person in `X-authentik-username`, `X-authentik-groups`,
   chart lists under `global.versions`, and check the Grafana plugin's version.
 - **Flux:** follows the latest 2.x release that Flux Operator supports.
 
-`tofu destroy` is blocked by `prevent_destroy` on the cluster secrets. Remove
-that setting from `terraform/talos.tf` to tear the cluster down.
+## Rebuilding a cluster
+
+A cluster's names in Tailscale, its Cloudflare tunnel and its database archives
+in B2 outlive its VMs, and a new cluster can't reuse them while the old ones
+exist. So before destroying the VMs:
+
+1. Back up what Git can't restore, such as each [VPS's disk](#vps-backups).
+2. Suspend Flux, so it doesn't put back what you delete:
+
+   ```sh
+   flux suspend kustomization --all
+   ```
+
+3. Delete the `TunnelBinding`s, then the `ClusterTunnel`. Otherwise the tunnel
+   and its DNS records stay in Cloudflare.
+4. Delete every Ingress with the class `tailscale`, and run
+   `sudo tailscale logout` on each VPS. Then check the Tailscale admin console:
+   a device left behind gives its replacement a `-1` suffix, which breaks the
+   sign-in URLs. Delete the operator's device there.
+5. Delete each database's folder under `cnpg/` in the cluster's B2 bucket, or
+   change its `serverName`: CloudNativePG doesn't archive a new database into a
+   folder that has an archive.
+
+Then destroy the VMs, which keeps the cluster's secrets, and create them again:
+
+```sh
+cd terraform
+secretspec run -- tofu destroy -target=proxmox_virtual_environment_vm.node
+secretspec run -- tofu apply
+```
+
+Fetch the client credentials again, as in
+[Create the cluster](#create-the-cluster). Flux deploys the rest, and each user
+gets a new setup email.
+
+`tofu destroy` without `-target` is blocked by `prevent_destroy` on the cluster
+secrets. Remove that setting from `terraform/talos.tf` to remove a cluster for
+good.

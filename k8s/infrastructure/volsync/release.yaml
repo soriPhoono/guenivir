@@ -17,6 +17,13 @@ metadata:
   namespace: volsync-system
 spec:
   interval: 1h
+  # A slow first install, such as on a new cluster, is retried, not given up on.
+  install:
+    strategy:
+      name: RetryOnFailure
+  upgrade:
+    strategy:
+      name: RetryOnFailure
   chart:
     spec:
       chart: volsync

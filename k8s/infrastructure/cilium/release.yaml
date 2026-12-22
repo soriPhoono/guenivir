@@ -7,6 +7,9 @@ metadata:
 spec:
   interval: 1h
   releaseName: cilium
+  install:
+    strategy:
+      name: RetryOnFailure
   upgrade:
     strategy:
       name: RetryOnFailure

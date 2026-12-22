@@ -21,7 +21,7 @@ entries:
       is_superuser: false
   # Password recovery by email, from recovery.yaml beside this file. If
   # authentik reaches this file first on a new cluster, this fails and the
-  # hourly discovery applies it again.
+  # authentik-post-deploy Job, in release.yaml, applies it again.
   - model: authentik_blueprints.metaapplyblueprint
     attrs:
       identifiers:
