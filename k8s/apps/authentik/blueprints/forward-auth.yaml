@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+# The apps behind forward auth. authentik's embedded outpost, in its server,
+# answers Traefik's forward-auth checks for exactly the proxy providers listed
+# here; the list replaces whatever the outpost had. Each app's blueprint,
+# app-<app>.yaml, defines its provider; apply it first, then list it:
+#
+#   - model: authentik_blueprints.metaapplyblueprint
+#     attrs:
+#       identifiers:
+#         name: Guenivir - <App>
+#
+# and under providers:
+#
+#   - !Find [authentik_providers_proxy.proxyprovider, [name, <App>]]
+version: 1
+metadata:
+  name: Guenivir - Forward auth
+entries:
+  - model: authentik_outposts.outpost
+    identifiers:
+      managed: goauthentik.io/outposts/embedded
+    attrs:
+      providers: []
