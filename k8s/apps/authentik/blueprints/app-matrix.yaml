@@ -20,6 +20,9 @@ entries:
         - authentik_flows.flow
         - [slug, default-provider-invalidation-flow]
       client_type: confidential
+      # authentik allows no grant types unless they're listed.
+      grant_types:
+        - authorization_code
       client_id: matrix
       client_secret: !Env GUENIVIR_MATRIX_CLIENT_SECRET
       redirect_uris:
