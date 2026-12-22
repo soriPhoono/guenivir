@@ -9,6 +9,7 @@ so it's sent once. Safe to run any number of times.
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -93,14 +94,18 @@ else:
             "PATCH", f"/managed/blueprints/{instance['pk']}/", {"content": content}
         )
         print(f"updated blueprint user-{username}")
-if not existing or instance["status"] == "unknown":
-    call("POST", f"/managed/blueprints/{instance['pk']}/apply/")
-    print(f"applying blueprint user-{username}; the next run continues")
-    sys.exit(0)
-if instance["status"] == "error":
-    # Try again, but fail the Job so KubeJobFailed reports it.
-    call("POST", f"/managed/blueprints/{instance['pk']}/apply/")
-    sys.exit(f"blueprint user-{username} failed to apply; see Customization > Blueprints")
+if not existing or instance["status"] in ("unknown", "error"):
+    pk = instance["pk"]
+    call("POST", f"/managed/blueprints/{pk}/apply/")
+    print(f"applying blueprint user-{username}")
+    # authentik's worker applies it in the background.
+    deadline = time.monotonic() + 120
+    while instance["status"] != "successful":
+        if time.monotonic() > deadline:
+            # Fails the Job, so KubeJobFailed reports it if it keeps failing.
+            sys.exit(f"blueprint user-{username} isn't applied; see Customization > Blueprints")
+        time.sleep(5)
+        instance = call("GET", f"/managed/blueprints/{pk}/")
 
 # The setup email, once.
 users = query("/core/users/", username=username, include_groups="false")

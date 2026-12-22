@@ -8,10 +8,15 @@ metadata:
   namespace: monitoring
 spec:
   interval: 1h
+  # A slow first install, such as on a new cluster, is retried, not given up on.
   install:
     crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
   upgrade:
     crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
   chartRef:
     kind: OCIRepository
     name: victoria-metrics-k8s-stack
