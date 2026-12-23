@@ -484,11 +484,16 @@ To back up another volume, copy a plan in `config.json` and change:
 Backups run at 18:00 UTC. A run missed because the VPS was off happens when it
 next starts. Prune and check run monthly.
 
-The dashboard, `https://backrest-<suffix>.<tailnet>.ts.net`, shows failed
-runs, starts backups and restores them, but its settings are read-only, as they
-come from Git. Nothing is emailed when a backup fails; add one of Backrest's
-[notification hooks](https://garethgeorge.github.io/backrest/docs/hooks) to
-`config.json` for that. To restore a volume, pick a snapshot in the dashboard,
+If a backup, prune or check fails, or a backup misses files, Backrest emails the
+user. The hook under `repos` covers every plan. To be told another way, such as
+through Matrix or ntfy, use a different
+[Shoutrrr](https://shoutrrr.nickfedor.com) URL as `NOTIFY_URL` and in the hook,
+whose `&subject=` part is for email. Nothing is sent if Backrest itself isn't
+running; `KubeVirtVMNotRunning` covers a stopped VPS.
+
+The dashboard, `https://backrest-<suffix>.<tailnet>.ts.net`, shows every run,
+starts backups and restores them, but its settings are read-only, as they come
+from Git. To restore a volume, pick a snapshot in the dashboard,
 restore its `_data` folder to `/restores/<name>`, and then, on the VPS:
 
 ```sh
@@ -508,7 +513,11 @@ AWS_ACCESS_KEY_ID=<B2 keyID, limited to the bucket and the prefix user-<user>/>
 AWS_SECRET_ACCESS_KEY=<B2 applicationKey>
 DASHBOARD_PASSWORD=<random, to look up; Backrest only uses the next one>
 DASHBOARD_PASSWORD_BCRYPT=<its bcrypt hash, base64-encoded>
+NOTIFY_URL=smtp://resend:<key>@smtp.resend.com:587/?fromaddress=<sender>&fromname=Guenivir%20backups&toaddresses=<recipient>&requirestarttls=yes
 ```
+
+The key in `NOTIFY_URL` is a Resend API key of the user's own, which can only
+send, and only from the cluster's domain.
 
 Compose would expand the `$` signs in a plain hash. Make the encoded one with:
 

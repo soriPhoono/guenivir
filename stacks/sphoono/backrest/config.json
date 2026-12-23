@@ -28,7 +28,16 @@
           "clock": "CLOCK_LAST_RUN_TIME"
         },
         "structureOnly": true
-      }
+      },
+      "hooks": [
+        {
+          "conditions": ["CONDITION_ANY_ERROR", "CONDITION_SNAPSHOT_WARNING"],
+          "actionShoutrrr": {
+            "shoutrrrUrl": "${NOTIFY_URL}&subject=Backup%20problem%20on%20vps-${SERVICE_SUFFIX}",
+            "template": "{{ .Task }}\n{{ .FormatTime .CurTime }}\n\n{{ .Error }}\n\nThe Backrest dashboard has the full log. The next scheduled run tries again."
+          }
+        }
+      ]
     }
   ],
   "plans": [

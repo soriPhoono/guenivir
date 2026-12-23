@@ -8,7 +8,7 @@ services:
     image: ghcr.io/garethgeorge/backrest:v1.15.1@sha256:6336dc6ec7d0daf4a2256235b1191e548d2d4d93bbd038e92fbb912822a37e5d
     restart: unless-stopped
     hostname: ${SERVICE_SUFFIX:?} # the host restic records in each backup
-    env_file: secrets.sops.env # REPOSITORY, RESTIC_PASSWORD, AWS_*, DASHBOARD_PASSWORD_BCRYPT
+    env_file: secrets.sops.env # see "Volume backups" in the README
     environment:
       TZ: Etc/UTC
       BACKREST_EXTERNAL_CONFIG: /etc/backrest/config.json
