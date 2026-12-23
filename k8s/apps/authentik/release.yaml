@@ -154,6 +154,7 @@ spec:
                       from authentik.blueprints.models import BlueprintInstance
                       from authentik.blueprints.v1.hash import blueprint_hash
                       from authentik.blueprints.v1.tasks import apply_blueprint
+                      from authentik.brands.models import Brand
                       from authentik.lib.config import CONFIG
                       from authentik.outposts.apps import MANAGED_OUTPOST
                       from authentik.outposts.models import Outpost
@@ -205,6 +206,13 @@ spec:
                                   time.sleep(5)
                           time.sleep(5)
                       print(f"all {len(files)} blueprints are applied")
+
+                      # A blueprint can succeed with a flow it names missing.
+                      # Without these, nobody can sign in or set a password.
+                      brand = Brand.objects.filter(default=True).first()
+                      if not (brand and brand.flow_authentication and brand.flow_recovery):
+                          raise SystemExit("the default brand lacks its flows")
+                      print(f"the default brand is {brand.domain}")
                   envFrom:
                     - secretRef:
                         name: authentik
