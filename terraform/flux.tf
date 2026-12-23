@@ -49,6 +49,10 @@ module "flux_operator_bootstrap" {
   revision                   = var.flux_bootstrap_revision
   create_bootstrap_namespace = !local.cilium
 
+  # Covers every node downloading Cilium. The job gives up when this runs out,
+  # and has to delete Cilium before it can start over.
+  timeout = "30m"
+
   # Without a CNI or kube-proxy, the job reaches the API server through
   # KubePrism and runs on a node that is not ready yet.
   job = {
