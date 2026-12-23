@@ -1,0 +1,114 @@
+{
+  "instance": "sphoono",
+  "auth": {
+    "users": [
+      {
+        "name": "sphoono",
+        "passwordBcrypt": "${DASHBOARD_PASSWORD_BCRYPT}"
+      }
+    ]
+  },
+  "repos": [
+    {
+      "id": "b2",
+      "uri": "${REPOSITORY}/${SERVICE_SUFFIX}",
+      "password": "${RESTIC_PASSWORD}",
+      "autoInitialize": true,
+      "autoUnlock": true,
+      "prunePolicy": {
+        "schedule": {
+          "maxFrequencyDays": 30,
+          "clock": "CLOCK_LAST_RUN_TIME"
+        },
+        "maxUnusedPercent": 25
+      },
+      "checkPolicy": {
+        "schedule": {
+          "maxFrequencyDays": 30,
+          "clock": "CLOCK_LAST_RUN_TIME"
+        },
+        "structureOnly": true
+      }
+    }
+  ],
+  "plans": [
+    {
+      "id": "9router",
+      "repo": "b2",
+      "paths": ["/var/lib/docker/volumes/9router_data/_data"],
+      "excludes": [
+        "/var/lib/docker/volumes/9router_data/_data/model-catalog*.json",
+        "/var/lib/docker/volumes/9router_data/_data/logs"
+      ],
+      "schedule": {
+        "cron": "0 18 * * *",
+        "clock": "CLOCK_LAST_RUN_TIME"
+      },
+      "retention": {
+        "policyTimeBucketed": {
+          "daily": 7,
+          "weekly": 4,
+          "monthly": 3
+        }
+      },
+      "skipIfUnchanged": true,
+      "hooks": [
+        {
+          "conditions": ["CONDITION_SNAPSHOT_START"],
+          "onError": "ON_ERROR_FATAL",
+          "actionDocker": {
+            "action": "ACTION_PAUSE",
+            "containers": ["9router-9router-1"]
+          }
+        },
+        {
+          "conditions": ["CONDITION_SNAPSHOT_END"],
+          "actionDocker": {
+            "action": "ACTION_UNPAUSE",
+            "containers": ["9router-9router-1"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "openclaw",
+      "repo": "b2",
+      "paths": ["/var/lib/docker/volumes/openclaw_home/_data"],
+      "excludes": [
+        "/var/lib/docker/volumes/openclaw_home/_data/tmp",
+        "/var/lib/docker/volumes/openclaw_home/_data/npm",
+        "/var/lib/docker/volumes/openclaw_home/_data/.cache",
+        "/var/lib/docker/volumes/openclaw_home/_data/logs"
+      ],
+      "schedule": {
+        "cron": "0 18 * * *",
+        "clock": "CLOCK_LAST_RUN_TIME"
+      },
+      "retention": {
+        "policyTimeBucketed": {
+          "daily": 7,
+          "weekly": 4,
+          "monthly": 3
+        }
+      },
+      "skipIfUnchanged": true,
+      "hooks": [
+        {
+          "conditions": ["CONDITION_SNAPSHOT_START"],
+          "onError": "ON_ERROR_FATAL",
+          "actionDocker": {
+            "action": "ACTION_PAUSE",
+            "containers": ["openclaw-gateway-1"]
+          }
+        },
+        {
+          "conditions": ["CONDITION_SNAPSHOT_END"],
+          "actionDocker": {
+            "action": "ACTION_UNPAUSE",
+            "containers": ["openclaw-gateway-1"]
+          }
+        }
+      ]
+    }
+  ]
+}

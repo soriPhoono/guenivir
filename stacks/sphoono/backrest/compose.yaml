@@ -1,0 +1,66 @@
+# Backrest backs up the Docker volumes chosen in config.json to the cluster's
+# B2 bucket with restic, encrypted. Nothing else on the VPS is backed up. The
+# dashboard, https://backrest-${SERVICE_SUFFIX}.${TAILNET_DOMAIN}, published by
+# DockTail, runs, browses and restores backups; the settings are read-only
+# there, since they come from config.json. See "Volume backups" in the README.
+services:
+  backrest:
+    image: ghcr.io/garethgeorge/backrest:v1.15.1@sha256:6336dc6ec7d0daf4a2256235b1191e548d2d4d93bbd038e92fbb912822a37e5d
+    restart: unless-stopped
+    hostname: ${SERVICE_SUFFIX:?} # the host restic records in each backup
+    env_file: secrets.sops.env # REPOSITORY, RESTIC_PASSWORD, AWS_*, DASHBOARD_PASSWORD_BCRYPT
+    environment:
+      TZ: Etc/UTC
+      BACKREST_EXTERNAL_CONFIG: /etc/backrest/config.json
+      # Its own state: the history of runs, which the schedule goes by, and
+      # restic's cache, which saves downloads from B2.
+      BACKREST_DATA: /data
+      BACKREST_CONFIG: /data/config.json
+      XDG_CACHE_HOME: /data/cache
+      # Each VPS has a repository of its own.
+      SERVICE_SUFFIX: ${SERVICE_SUFFIX:?}
+    volumes:
+      - ./config.json:/etc/backrest/config.json:ro
+      - data:/data
+      - restores:/restores # restore to a folder in here, then copy it back
+      # Every volume on the VPS, so choosing one only takes config.json.
+      - /var/lib/docker/volumes:/var/lib/docker/volumes:ro
+      # Writable, to pause a container while its volume is read.
+      - /var/run/docker.sock:/var/run/docker.sock
+    mem_limit: 512m
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_READ_SEARCH # read every container's files
+      - CHOWN # give restored files their owner
+      - FOWNER # and their permissions
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -fsS
+        - -o
+        - /dev/null
+        - http://127.0.0.1:9898/healthz
+      interval: 30s
+      timeout: 10s
+      start_period: 1m
+      start_interval: 5s
+    labels:
+      docktail.service.enable: "true"
+      docktail.service.name: backrest-${SERVICE_SUFFIX:?}
+      docktail.service.port: "9898"
+      docktail.service.service-port: "443"
+      docktail.service.network: backrest
+networks:
+  # Its own, so the user's other containers can't reach the dashboard.
+  default:
+    name: backrest
+volumes:
+  data:
+  restores:

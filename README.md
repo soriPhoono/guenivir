@@ -461,6 +461,61 @@ A new user needs a folder with a `.doco-cd.yaml` that reads
 `/etc/vps/stacks.env`, a rule in `.sops.yaml`, and `stacks` in their
 `vps-config`.
 
+### Volume backups
+
+Each user chooses which Docker volumes on their VPS are backed up, in
+`stacks/<user>/backrest/config.json`.
+[Backrest](https://garethgeorge.github.io/backrest/) backs those up with
+restic, encrypted, to the cluster's B2 bucket under
+`user-<user>/volumes/<suffix>`. Leave out what can be downloaded or rebuilt: a
+restore counts towards B2's daily download cap.
+
+To back up another volume, copy a plan in `config.json` and change:
+
+- `id`, the plan's name;
+- `paths`, `/var/lib/docker/volumes/<project>_<volume>/_data`. `docker volume ls`
+  on the VPS lists them;
+- `excludes`, the folders in it to leave out;
+- `containers` in both hooks, those that write to the volume, by the name
+  `docker ps` shows. They are paused while it is read, usually for seconds, so
+  that a database is copied at one moment. If they can't be paused, the backup
+  fails.
+
+Backups run at 18:00 UTC. A run missed because the VPS was off happens when it
+next starts. Prune and check run monthly.
+
+The dashboard, `https://backrest-<suffix>.<tailnet>.ts.net`, shows failed
+runs, starts backups and restores them, but its settings are read-only, as they
+come from Git. Nothing is emailed when a backup fails; add one of Backrest's
+[notification hooks](https://garethgeorge.github.io/backrest/docs/hooks) to
+`config.json` for that. To restore a volume, pick a snapshot in the dashboard,
+restore its `_data` folder to `/restores/<name>`, and then, on the VPS:
+
+```sh
+docker stop <container>
+docker run --rm -v backrest_restores:/from:ro -v <project>_<volume>:/to \
+  debian:trixie-slim \
+  sh -c 'find /to -mindepth 1 -delete && cp -a /from/<name>/_data/. /to/'
+docker start <container>
+```
+
+`secrets.sops.env` holds:
+
+```sh
+REPOSITORY=s3:https://s3.<region>.backblazeb2.com/<bucket>/user-<user>/volumes
+RESTIC_PASSWORD=<random; without it the backups can't be read>
+AWS_ACCESS_KEY_ID=<B2 keyID, limited to the bucket and the prefix user-<user>/>
+AWS_SECRET_ACCESS_KEY=<B2 applicationKey>
+DASHBOARD_PASSWORD=<random, to look up; Backrest only uses the next one>
+DASHBOARD_PASSWORD_BCRYPT=<its bcrypt hash, base64-encoded>
+```
+
+Compose would expand the `$` signs in a plain hash. Make the encoded one with:
+
+```sh
+printf %s "$password" | mkpasswd -m bcrypt -s | tr -d '\n' | base64 -w0
+```
+
 ### OpenClaw
 
 `stacks/sphoono/openclaw/` runs [OpenClaw](https://docs.openclaw.ai) as a
