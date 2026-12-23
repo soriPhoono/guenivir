@@ -6,7 +6,7 @@
 # https://9router-${SERVICE_SUFFIX}.${TAILNET_DOMAIN}, published by DockTail.
 services:
   9router:
-    image: decolua/9router:0.6.3
+    image: decolua/9router:0.6.5
     restart: unless-stopped
     # The image starts as root only to fix ownership; the volume already
     # belongs to node, so run as node directly.
@@ -65,7 +65,7 @@ services:
   # free models. See seed.mjs. On a
   # 9router that is already set up it exits straight away.
   seed:
-    image: decolua/9router:0.6.3
+    image: decolua/9router:0.6.5
     user: "1000:1000"
     entrypoint: ["node", "/seed/seed.mjs"]
     command: []
