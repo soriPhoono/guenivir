@@ -1,9 +1,10 @@
 locals {
-  # Dev runs one control plane and one worker, which fill the 22 GiB its
-  # nested Proxmox can spare. Production is larger to leave room for Rook Ceph.
+  # Dev runs one control plane and one worker, which with the image cache's
+  # 1 GiB fill the 22 GiB its nested Proxmox can spare. Production is larger to
+  # leave room for Rook Ceph.
   node_sizes = {
     dev = {
-      controlplane = { cores = 2, memory_mb = 8192 }
+      controlplane = { cores = 2, memory_mb = 7168 }
       worker       = { cores = 8, memory_mb = 14336 }
     }
     prod = {
@@ -48,6 +49,9 @@ resource "proxmox_download_file" "talos" {
 
 resource "proxmox_virtual_environment_vm" "node" {
   for_each = local.nodes
+
+  # New nodes pull images right away, so the cache comes first.
+  depends_on = [proxmox_virtual_environment_vm.image_cache]
 
   name      = each.key
   node_name = each.value.host

@@ -17,3 +17,9 @@ workers = {
   worker-1 = { host = "pve", ip = "192.168.1.51", ceph_disk_gb = 100 }
   worker-2 = { host = "pve", ip = "192.168.1.52", ceph_disk_gb = 100 }
 }
+
+# A VM that caches container images, see "Image cache" in the README.
+# image_cache = {
+#   host = "pve"
+#   ip   = "192.168.1.40"
+# }

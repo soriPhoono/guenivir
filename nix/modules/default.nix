@@ -6,7 +6,7 @@
 
     ./inputs.nix
 
-    # Add your nix expression here for import
+    ./image-cache
   ];
 
   # The "flake-parts" preset imports ./modules, so the path is spelled out.

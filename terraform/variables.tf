@@ -126,6 +126,18 @@ variable "worker_directory_volumes" {
   default     = []
 }
 
+variable "image_cache" {
+  description = "The image cache VM the nodes pull through. Leave unset for none."
+  type = object({
+    host      = string                                                            # Proxmox node to run on
+    ip        = string                                                            # As in its NixOS configuration
+    image     = optional(string, "result-image-cache/guenivir-image-cache.qcow2") # From the repository's root
+    memory_mb = optional(number, 1024)
+    disk_gb   = optional(number, 60) # For the cached images
+  })
+  default = null
+}
+
 variable "cni" {
   description = "Pod network: Talos's built-in flannel, or cilium, which also replaces kube-proxy. Choose it when creating the cluster."
   type        = string
