@@ -64,6 +64,15 @@ data "talos_machine_configuration" "node" {
       volumeType = "directory"
     })
     ], [
+    # Pull through the image cache, or straight from the registry when the
+    # cache doesn't answer.
+    for registry, cache in var.image_cache == null ? {} : local.image_cache_registries : yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "RegistryMirrorConfig"
+      name       = registry
+      endpoints  = [{ url = "http://${var.image_cache.ip}:${cache.port}" }]
+    })
+    ], [
     for patch in local.no_default_cni : yamlencode(patch) if each.value.role == "controlplane" && var.cni == "cilium"
     ], [
     for patch in local.control_plane_metrics : yamlencode(patch) if each.value.role == "controlplane"

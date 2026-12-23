@@ -13,6 +13,8 @@ this repository.
 - `k8s/infrastructure/` is what both clusters run. Each cluster includes it
   from `k8s/clusters/<cluster_name>/infrastructure/`, along with its own
   addresses, names and secrets. Only storage differs entirely.
+- `nix/modules/image-cache/` is a NixOS VM that caches container images, see
+  [Image cache](#image-cache).
 - `k8s/apps/` is the apps both clusters run, included the same way from
   `k8s/clusters/<cluster_name>/apps/`.
 
@@ -89,8 +91,47 @@ nodes. To size one node differently, set its `cores` or `memory_mb` in
 
 | Profile        | Environment | Control plane | Worker         |
 | -------------- | ----------- | ------------- | -------------- |
-| `guenivir-dev` | `dev`       | 2 cores, 8 GB | 8 cores, 14 GB |
+| `guenivir-dev` | `dev`       | 2 cores, 7 GB | 8 cores, 14 GB |
 | `guenivir`     | `prod`      | 4 cores, 8 GB | 8 cores, 16 GB |
+
+### Image cache
+
+A cluster can have a small NixOS VM beside it that keeps a copy of every
+container image its nodes pull. It isn't part of the cluster, so it survives
+[rebuilding it](#rebuilding-a-cluster), and has the images ready for the new
+one. `guenivir-dev` has one, because downloads over its connection can stall.
+
+The VM runs [Distribution](https://distribution.github.io/distribution/) once
+for each registry in `nix/modules/image-cache/registries.json`. Talos pulls
+through it, and straight from the registry if the VM doesn't answer. Images are
+kept for good, on a disk of their own.
+
+To give a cluster one, add its `nixosConfigurations` entry in
+`nix/modules/image-cache/default.nix`, with the VM's address, and set
+`image_cache` in `terraform.tfvars`. Build the image before applying:
+
+```sh
+nix build -o result-image-cache \
+  .#nixosConfigurations.guenivir-dev-image-cache.config.system.build.image
+```
+
+The image only creates the VM. To change a running one:
+
+```sh
+nixos-rebuild switch --flake .#guenivir-dev-image-cache \
+  --target-host root@192.168.122.40
+```
+
+The cache fills as nodes pull. To fill it ahead of time, such as before a
+rebuild, take the images the current cluster uses. This drops a download that
+crawls and starts it again:
+
+```sh
+nix run .#image-cache-warm -- 192.168.122.40
+```
+
+Nothing deletes old images. If the disk fills up, delete the folders in
+`/var/lib/image-cache/` on the VM, restart it, and fill it again.
 
 ## Secrets
 
@@ -807,6 +848,8 @@ in B2 outlive its VMs, and a new cluster can't reuse them while the old ones
 exist. So before destroying the VMs:
 
 1. Back up what Git can't restore, such as each [VPS's disk](#vps-backups).
+   Fill the [image cache](#image-cache) too, while the old cluster can still say
+   which images it uses.
 2. Suspend Flux, so it doesn't put back what you delete:
 
    ```sh
