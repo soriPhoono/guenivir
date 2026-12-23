@@ -815,19 +815,24 @@ exist. So before destroying the VMs:
 
 3. Delete the `TunnelBinding`s, then the `ClusterTunnel`. Otherwise the tunnel
    and its DNS records stay in Cloudflare.
-4. Delete every Ingress with the class `tailscale`, and run
-   `sudo tailscale logout` on each VPS. Then check the Tailscale admin console:
-   a device left behind gives its replacement a `-1` suffix, which breaks the
-   sign-in URLs. Delete the operator's device there.
+4. Delete every Ingress with the class `tailscale`; the operator removes their
+   devices.
 5. Delete each database's folder under `cnpg/` in the cluster's B2 bucket, or
    change its `serverName`: CloudNativePG doesn't archive a new database into a
    folder that has an archive.
 
-Then destroy the VMs, which keeps the cluster's secrets, and create them again:
+Destroy the VMs, which keeps the cluster's secrets:
 
 ```sh
 cd terraform
 secretspec run -- tofu destroy -target=proxmox_virtual_environment_vm.node
+```
+
+In the Tailscale admin console, remove the devices of each VPS and of the
+operator. A device left behind, even a logged-out one, gives its replacement a
+`-1` suffix. Then create the cluster again:
+
+```sh
 secretspec run -- tofu apply
 ```
 
