@@ -26,10 +26,41 @@ entries:
     attrs:
       identifiers:
         name: Guenivir - Recovery
+  # The default brand, which says which flows people get. authentik's own
+  # "Default - Brand" makes it too, but only when there's no default brand, and
+  # the two run in no set order on a new cluster. So this sets everything that
+  # one does, whichever comes first, after the flows it names.
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: Default - Authentication flow
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: Default - Invalidation flow
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: Default - User settings flow
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: Default - Request flow
   - model: authentik_brands.brand
     identifiers:
       domain: authentik-default
     attrs:
+      default: true
+      flow_authentication: !Find
+        - authentik_flows.flow
+        - [slug, default-authentication-flow]
+      flow_invalidation: !Find
+        - authentik_flows.flow
+        - [slug, default-invalidation-flow]
+      flow_user_settings: !Find
+        - authentik_flows.flow
+        - [slug, default-user-settings-flow]
+      flow_request: !Find [authentik_flows.flow, [slug, default-request]]
       flow_recovery: !Find [authentik_flows.flow, [slug, default-recovery-flow]]
   # "Forgot password?" on the sign-in page. authentik validates the whole
   # stage, so this repeats its default user_fields.
