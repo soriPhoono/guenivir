@@ -20,7 +20,9 @@ images() {
     return
   fi
   kubectl get pods,cronjobs,daemonsets,deployments,statefulsets -A -o json |
-    jq -r '.. | objects | select(has("image")) | .image | strings'
+    # A pod's status can name an image by its bare ID, which no registry
+    # knows. Its spec has the real name.
+    jq -r '.. | objects | select(has("image")) | .image | strings | select(startswith("sha256:") | not)'
   # What the nodes run outside Kubernetes, and install from.
   talosctl get machineconfig -o json |
     jq -r 'select(.metadata.id == "v1alpha1") | .spec' |
@@ -48,6 +50,8 @@ blobs() { # image
     [[ $image == */* ]] || path=library/$image
   else
     path=${image#*/}
+    # docker.io/traefik is short for docker.io/library/traefik.
+    [[ $registry != docker.io || $path == */* ]] || path=library/$path
   fi
   port=$(jq -r --arg r "$registry" '.[$r].port // empty' "$REGISTRIES")
   if [[ -z $port ]]; then
