@@ -118,14 +118,6 @@
           }
         }
       ]
-    },
-    {
-      "id": "failtest",
-      "repo": "b2",
-      "paths": ["/var/lib/docker/volumes/backrest-failtest-does-not-exist"],
-      "schedule": {
-        "disabled": true
-      }
     }
   ]
 }
