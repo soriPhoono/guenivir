@@ -39,14 +39,3 @@ spec:
             summary: VM {{ $labels.namespace }}/{{ $labels.name }} is {{ $labels.status }}
             description: >-
               It has not been running for 15 minutes. Run `kubectl -n {{ $labels.namespace }} describe vm {{ $labels.name }}` and check its virt-launcher pod.
-        # The guest agent reports the guest OS. Without it the VPS backup
-        # can't freeze the VM's filesystems.
-        - alert: KubeVirtGuestAgentDisconnected
-          expr: max by (namespace, name) (kubevirt_vmi_info{phase="running", guest_os_name=""}) == 1
-          for: 15m
-          labels:
-            severity: warning
-          annotations:
-            summary: VM {{ $labels.namespace }}/{{ $labels.name }} has no guest agent
-            description: >-
-              The VM is running but its QEMU guest agent isn't connected, so its backup can't freeze it. Check `systemctl status qemu-guest-agent` inside the VM.
