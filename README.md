@@ -511,12 +511,11 @@ docker unpause vps-system-doco-cd-1
 ```
 
 For OpenClaw's `openclaw_home`, stop `openclaw-token-server-1` and
-`openclaw-gateway-1`. Before starting them again, in that order, run
-`docker start --attach openclaw-install-plugins-1`: the backup leaves out the
-plugins, and the gateway won't start until they are installed again. For
-9router's `9router_data`, also run `docker restart 9router-headroom-1`
-afterwards: Headroom shares 9router's network, which is new once 9router
-starts again.
+`openclaw-gateway-1`, and start them again in the opposite order. The backup
+leaves out the plugins, so the gateway installs them again as it starts, which
+needs a few minutes. For 9router's `9router_data`, also run
+`docker restart 9router-headroom-1` afterwards: Headroom shares 9router's
+network, which is new once 9router starts again.
 
 `secrets.sops.env` holds:
 
@@ -574,18 +573,20 @@ gateway's network namespace; `git` and the agents fetch them with
 `openclaw.json` and `AGENTS.md` only seed the `home` volume on first start.
 After that, the copies on the volume are what OpenClaw uses, so changes made
 in the Control UI survive restarts. To reseed one after editing it here, delete
-it on the VPS and run the seeding container again:
+it on the VPS and restart the gateway, whose `start.sh` seeds a missing file:
 
 ```sh
 docker exec openclaw-gateway-1 rm /home/node/.openclaw/openclaw.json
-docker start --attach openclaw-init-config-1 && docker restart openclaw-gateway-1
+docker restart openclaw-gateway-1
 ```
 
 Agents remember through the `openclaw-mem0` plugin, in Mem0's platform mode
 under the user `openclaw-foundry`. `openclaw.json` configures it, and the
-one-off `install-plugins` container installs it from the official npm
-package, which carries build provenance, whenever the volume lacks the version
-in `MEM0_PLUGIN_VERSION`. Its `--accept-capabilities` consents to the plugin's
+gateway's `start.sh` installs it from the official npm package, which carries
+build provenance, whenever the volume lacks the version in
+`MEM0_PLUGIN_VERSION`. It does so before the gateway starts, in the same
+container, since OpenClaw refuses commands from other containers while a
+gateway holds the volume. Its `--accept-capabilities` consents to the plugin's
 process-wide patches, which OpenClaw asks for before installing it. Installing
 also points `plugins.slots.memory` at it; the seeded config leaves that out,
 since a slot naming a plugin that isn't installed stops the gateway from
