@@ -8,4 +8,3 @@ resources:
   - kubevirt.yaml
   - traefik.yaml
   - volsync.yaml
-  - vps-backup.yaml
