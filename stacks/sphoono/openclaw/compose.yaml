@@ -60,6 +60,18 @@ services:
           exit 0
         fi
         echo "Installing openclaw-mem0 $$MEM0_PLUGIN_VERSION (found: $${installed:-none})"
+        # A volume restored from a backup, which leaves out npm/, still names
+        # the plugin in the memory slot, and OpenClaw refuses to install
+        # anything while the slot names a missing plugin. Installing sets the
+        # slot again.
+        node -e '
+          const fs = require("fs"), f = process.env.OPENCLAW_CONFIG_DIR + "/openclaw.json";
+          const c = JSON.parse(fs.readFileSync(f, "utf8"));
+          if (c.plugins?.slots?.memory === "openclaw-mem0") {
+            delete c.plugins.slots.memory;
+            fs.writeFileSync(f, JSON.stringify(c, null, 2) + "\n");
+            console.log("Cleared the memory slot until the plugin is installed");
+          }'
         node /app/dist/index.js plugins install "npm:@mem0/openclaw-mem0@$$MEM0_PLUGIN_VERSION" \
           --force --pin --accept-capabilities
     environment:

@@ -501,12 +501,22 @@ from Git. To restore a volume, pick a snapshot in the dashboard,
 restore its `_data` folder to `/restores/<name>`, and then, on the VPS:
 
 ```sh
+docker pause vps-system-doco-cd-1 # or it starts the container again mid-copy
 docker stop <container>
 docker run --rm -v backrest_restores:/from:ro -v <project>_<volume>:/to \
   debian:trixie-slim \
   sh -c 'find /to -mindepth 1 -delete && cp -a /from/<name>/_data/. /to/'
 docker start <container>
+docker unpause vps-system-doco-cd-1
 ```
+
+For OpenClaw's `openclaw_home`, stop `openclaw-token-server-1` and
+`openclaw-gateway-1`. Before starting them again, in that order, run
+`docker start --attach openclaw-install-plugins-1`: the backup leaves out the
+plugins, and the gateway won't start until they are installed again. For
+9router's `9router_data`, also run `docker restart 9router-headroom-1`
+afterwards: Headroom shares 9router's network, which is new once 9router
+starts again.
 
 `secrets.sops.env` holds:
 
