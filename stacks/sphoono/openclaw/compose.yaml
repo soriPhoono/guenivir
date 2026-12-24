@@ -22,72 +22,17 @@ x-openclaw: &openclaw
   security_opt:
     - no-new-privileges:true
 services:
-  # Seeds the config and the agents' instructions on a fresh volume only.
-  # Afterwards the volume's copy is the source of truth, so changes made in
-  # the Control UI survive; delete the file on the volume to reseed it.
-  init-config:
-    !!merge <<: *openclaw
-    entrypoint: ["sh", "-c"]
-    command:
-      - |
-        set -eu
-        [ -f ~/.openclaw/openclaw.json ] || cp /seed/openclaw.json ~/.openclaw/openclaw.json
-        mkdir -p ~/.openclaw/workspace
-        [ -f ~/.openclaw/workspace/AGENTS.md ] || cp /seed/AGENTS.md ~/.openclaw/workspace/AGENTS.md
-    env_file: []
-    volumes:
-      - home:/home/node/.openclaw
-      - ./openclaw.json:/seed/openclaw.json:ro
-      - ./AGENTS.md:/seed/AGENTS.md:ro
-    network_mode: none
-  # Installs the openclaw-mem0 memory plugin on a fresh volume, or when
-  # MEM0_PLUGIN_VERSION changes, before the gateway takes the volume's lock.
-  # Installing also points plugins.slots.memory at it; the seeded config
-  # leaves that out, since a slot naming a missing plugin stops the gateway.
-  install-plugins:
-    !!merge <<: *openclaw
-    entrypoint: ["sh", "-c"]
-    command:
-      - |
-        set -eu
-        installed=$$(node /app/dist/index.js plugins list --json | node -e '
-          let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
-            const j = JSON.parse(s), p = (j.plugins || j).find(x => x.id === "openclaw-mem0");
-            process.stdout.write(p ? p.version : "");
-          });')
-        if [ "$$installed" = "$$MEM0_PLUGIN_VERSION" ]; then
-          echo "openclaw-mem0 $$installed is installed"
-          exit 0
-        fi
-        echo "Installing openclaw-mem0 $$MEM0_PLUGIN_VERSION (found: $${installed:-none})"
-        # A volume restored from a backup, which leaves out npm/, still names
-        # the plugin in the memory slot, and OpenClaw refuses to install
-        # anything while the slot names a missing plugin. Installing sets the
-        # slot again.
-        node -e '
-          const fs = require("fs"), f = process.env.OPENCLAW_CONFIG_DIR + "/openclaw.json";
-          const c = JSON.parse(fs.readFileSync(f, "utf8"));
-          if (c.plugins?.slots?.memory === "openclaw-mem0") {
-            delete c.plugins.slots.memory;
-            fs.writeFileSync(f, JSON.stringify(c, null, 2) + "\n");
-            console.log("Cleared the memory slot until the plugin is installed");
-          }'
-        node /app/dist/index.js plugins install "npm:@mem0/openclaw-mem0@$$MEM0_PLUGIN_VERSION" \
-          --force --pin --accept-capabilities
-    environment:
-      !!merge <<: *openclaw-env
-      MEM0_PLUGIN_VERSION: 1.2.1
-    depends_on:
-      init-config:
-        condition: service_completed_successfully
   gateway:
     !!merge <<: *openclaw
     restart: unless-stopped
-    # tini reaps the processes that CLI commands and agent tools leave behind.
-    entrypoint: ["/usr/bin/tini", "--"]
-    command: ["node", "/app/dist/index.js", "gateway", "run"]
+    # start.sh seeds a fresh volume and installs the memory plugin, then runs
+    # the gateway in its place. tini reaps the processes that CLI commands and
+    # agent tools leave behind.
+    entrypoint: ["/usr/bin/tini", "--", "sh", "/opt/foundry/start.sh"]
+    command: []
     environment:
       !!merge <<: *openclaw-env
+      MEM0_PLUGIN_VERSION: 1.2.1
       # github-token prints a GitHub App installation token.
       PATH: /opt/foundry/bin:/home/node/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
       # git asks the token server for a fresh installation token whenever it
@@ -99,6 +44,9 @@ services:
       GIT_CONFIG_VALUE_1: "true"
     volumes:
       - home:/home/node/.openclaw
+      - ./start.sh:/opt/foundry/start.sh:ro
+      - ./openclaw.json:/seed/openclaw.json:ro
+      - ./AGENTS.md:/seed/AGENTS.md:ro
       - ./github-token:/opt/foundry/bin/github-token:ro
     # The gateway with plugins loaded reaches its own memory-pressure warning
     # at about 2.4 GiB, counting page cache.
@@ -112,7 +60,8 @@ services:
         - "require('http').get('http://127.0.0.1:18789/healthz', r => { let b = ''; r.on('data', d => b += d); r.on('end', () => { try { process.exit(r.statusCode < 400 && JSON.parse(b).ok === true ? 0 : 1); } catch { process.exit(1); } }); }).on('error', () => process.exit(1))"
       interval: 30s
       timeout: 10s
-      # Preparing plugins on start took over 4 minutes with openclaw-mem0.
+      # Preparing plugins on start took over 4 minutes with openclaw-mem0, and
+      # start.sh may first have to install it.
       start_period: 10m
     networks:
       - default
@@ -123,9 +72,6 @@ services:
       docktail.service.port: "18789"
       docktail.service.service-port: "443"
       docktail.service.network: openclaw
-    depends_on:
-      install-plugins:
-        condition: service_completed_successfully
   # Holds the GitHub App's private key and hands the gateway short-lived
   # installation tokens on 127.0.0.1:18790, in the gateway's network
   # namespace. The gateway never sees the key.
