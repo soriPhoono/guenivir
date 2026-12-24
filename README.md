@@ -481,6 +481,10 @@ To back up another volume, copy a plan in `config.json` and change:
   that a database is copied at one moment. If they can't be paused, the backup
   fails.
 
+  Doco-CD doesn't restart unhealthy containers (`reconciliation: false` in
+  `stacks/<user>/.doco-cd.yaml`): Docker reports a container as unhealthy
+  after an unpause until its next health check passes.
+
 Backups run at 18:00 UTC. A run missed because the VPS was off happens when it
 next starts. Prune and check run monthly.
 
