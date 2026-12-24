@@ -30,7 +30,7 @@ services:
   # services carry the user's tag, which the tailnet policy lets the VPS
   # approve and lets only the user reach.
   docktail:
-    image: ghcr.io/marvinvr/docktail:1.9.3
+    image: ghcr.io/marvinvr/docktail:1.9.4
     restart: unless-stopped
     environment:
       TAILSCALE_OAUTH_CLIENT_ID_FILE: /run/vps-secrets/oauth-client-id
