@@ -99,3 +99,17 @@ patches:
     target:
       kind: VirtualMachine
       name: vps
+  # Each VPS pulls through the image cache, see system/setup.sh. The ports are
+  # those in nix/modules/image-cache/registries.json; users/common/ lets the
+  # VPS reach them.
+  - patch: |-
+      - op: add
+        path: /data/image-cache
+        value: |
+          docker.io http://192.168.122.40:5000
+          ghcr.io http://192.168.122.40:5001
+          quay.io http://192.168.122.40:5002
+          registry.k8s.io http://192.168.122.40:5003
+    target:
+      kind: ConfigMap
+      name: vps-system

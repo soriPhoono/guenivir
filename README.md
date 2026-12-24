@@ -103,8 +103,10 @@ one. `guenivir-dev` has one, because downloads over its connection can stall.
 
 The VM runs [Distribution](https://distribution.github.io/distribution/) once
 for each registry in `nix/modules/image-cache/registries.json`. Talos pulls
-through it, and straight from the registry if the VM doesn't answer. Images are
-kept for good, on a disk of their own.
+through it, and straight from the registry if the VM doesn't answer. So does
+Docker on each [VPS](#vps), from the `image-cache` list that the cluster's
+`apps/kustomization.yaml` adds to `vps-system`. Images are kept for good, on a
+disk of their own.
 
 To give a cluster one, add its `nixosConfigurations` entry in
 `nix/modules/image-cache/default.nix`, with the VM's address, and set
@@ -339,7 +341,8 @@ boot cloud-init installs Docker and Tailscale from their own repositories, and
 `vps-setup` mounts three small disks and runs `system/setup.sh` from the
 `vps-system` ConfigMap, so a change to it reaches every VPS when it restarts.
 It sets the hostname, creates the user in the `docker` and `sudo` groups,
-joins the tailnet if the VPS isn't already on it, writes the values the user's
+joins the tailnet if the VPS isn't already on it, points Docker at the
+cluster's [image cache](#image-cache) if it has one, writes the values the user's
 stacks interpolate to `/etc/vps/stacks.env` (see [Stacks](#stacks)), and
 starts the system stack, `system/compose.yaml`:
 
