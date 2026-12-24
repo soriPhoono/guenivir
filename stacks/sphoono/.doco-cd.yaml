@@ -12,3 +12,9 @@ auto_discovery:
   depth: 1
   delete: true
   remove_volumes: false
+# Doco-CD restarts a container it finds unhealthy, by default. Backrest pauses
+# containers while it reads their volumes, and Docker reports a container as
+# unhealthy after an unpause until its next health check passes, so Doco-CD
+# restarted the OpenClaw gateway after every backup. Docker's restart policy
+# still restarts containers that exit.
+reconciliation: false
