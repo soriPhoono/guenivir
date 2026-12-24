@@ -5,9 +5,35 @@
 # http://9router:20128/v1 on the shared "inference" network; the dashboard is
 # https://9router-${SERVICE_SUFFIX}.${TAILNET_DOMAIN}, published by DockTail.
 services:
+  # Holds the network namespace that 9router and Headroom share, like a
+  # Kubernetes pod. It never restarts on its own, so when 9router or Headroom
+  # restarts it rejoins the same namespace; sharing 9router's own namespace
+  # left Headroom cut off whenever 9router restarted. Other stacks reach
+  # 9router through this container's "9router" alias, and DockTail publishes
+  # its port from here.
+  network:
+    image: registry.k8s.io/pause:3.10.2
+    restart: unless-stopped
+    mem_limit: 16m
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      inference:
+        aliases:
+          - 9router
+    labels:
+      docktail.service.enable: "true"
+      docktail.service.name: 9router-${SERVICE_SUFFIX:?}
+      docktail.service.port: "20128"
+      docktail.service.service-port: "443"
+      docktail.service.network: inference
   9router:
     image: decolua/9router:0.6.3
     restart: unless-stopped
+    network_mode: service:network
     # The image starts as root only to fix ownership; the volume already
     # belongs to node, so run as node directly.
     user: "1000:1000"
@@ -28,8 +54,8 @@ services:
       REQUIRE_API_KEY: "true"
       # The dashboard is only reached over HTTPS, through Tailscale.
       AUTH_COOKIE_SECURE: "true"
-      # Headroom shares this container's network namespace, and its
-      # /v1/compress only answers loopback callers.
+      # Headroom shares this container's network namespace, through the
+      # network service, and its /v1/compress only answers loopback callers.
       HEADROOM_URL: http://127.0.0.1:8787
     volumes:
       - data:/app/data # SQLite: providers and logins, combos, API keys, usage
@@ -52,14 +78,6 @@ services:
       timeout: 10s
       start_period: 2m
       start_interval: 5s
-    networks:
-      - inference
-    labels:
-      docktail.service.enable: "true"
-      docktail.service.name: 9router-${SERVICE_SUFFIX:?}
-      docktail.service.port: "20128"
-      docktail.service.service-port: "443"
-      docktail.service.network: inference
   # Sets up a fresh 9router once it is healthy: the API key other stacks use,
   # the Headroom, Caveman and Ponytail token savers, and a combo of OpenCode's
   # free models. See seed.mjs. On a
@@ -92,7 +110,7 @@ services:
   headroom:
     image: ghcr.io/headroomlabs-ai/headroom:0.46.0-code-nonroot@sha256:d424ead86d2fbf82a2d3909c76102bbadd1279757bbb05292ca1015f256aa41c
     restart: unless-stopped
-    network_mode: service:9router
+    network_mode: service:network
     command: ["--host", "127.0.0.1", "--port", "8787"]
     environment:
       HEADROOM_TELEMETRY: "off"

@@ -480,9 +480,7 @@ docker unpause vps-system-doco-cd-1
 For OpenClaw's `openclaw_home`, stop `openclaw-token-server-1` and
 `openclaw-gateway-1`, and start them again in the opposite order. The backup
 leaves out the plugins, so the gateway installs them again as it starts, which
-needs a few minutes. For 9router's `9router_data`, also run
-`docker restart 9router-headroom-1` afterwards: Headroom shares 9router's
-network, which is new once 9router starts again.
+needs a few minutes.
 
 `secrets.sops.env` holds:
 
@@ -567,10 +565,12 @@ an OpenAI-compatible router in front of the model providers and subscriptions
 configured in its dashboard, at `https://9router-<suffix>.<tailnet>.ts.net`.
 The user's other stacks reach its API at `http://9router:20128/v1` by joining
 the external `inference` network, and every call needs one of its API keys.
-[Headroom](https://github.com/headroomlabs-ai/headroom) shares 9router's
-network namespace and compresses requests on the way, through
-`http://127.0.0.1:8787`; its compression endpoint only answers callers on
-loopback. `secrets.sops.env` holds:
+[Headroom](https://github.com/headroomlabs-ai/headroom) compresses requests on
+the way, through `http://127.0.0.1:8787`; its compression endpoint only answers
+callers on loopback. So both share one network namespace, held by the stack's
+`network` service, a `pause` container like a Kubernetes pod's. Either of them
+can restart without cutting the other off, and the `inference` network and
+DockTail reach 9router through `network`. `secrets.sops.env` holds:
 
 ```sh
 JWT_SECRET=<random>
