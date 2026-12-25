@@ -6,7 +6,7 @@ services:
   # it that its .doco-cd.yaml lists or discovers. It decrypts SOPS files with
   # the VPS's own age key, so it can only read the user's secrets.
   doco-cd:
-    image: ghcr.io/kimdre/doco-cd:0.142.0
+    image: ghcr.io/kimdre/doco-cd:0.145.1
     restart: unless-stopped
     environment:
       TZ: Etc/UTC
