@@ -3,7 +3,7 @@
 # model provider is 9router, on the shared "inference" network. The Control UI
 # is https://openclaw-${SERVICE_SUFFIX}.${TAILNET_DOMAIN}, published by DockTail.
 x-openclaw: &openclaw
-  image: ghcr.io/openclaw/openclaw:2026.12.18-slim
+  image: ghcr.io/openclaw/openclaw:2026.12.21-slim
   user: "1000:1000"
   env_file: secrets.sops.env
   environment: &openclaw-env
@@ -76,7 +76,7 @@ services:
   # installation tokens on 127.0.0.1:18790, in the gateway's network
   # namespace. The gateway never sees the key.
   token-server:
-    image: ghcr.io/openclaw/openclaw:2026.12.18-slim
+    image: ghcr.io/openclaw/openclaw:2026.12.21-slim
     restart: unless-stopped
     user: "1000:1000"
     network_mode: service:gateway
