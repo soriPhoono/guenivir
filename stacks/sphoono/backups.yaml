@@ -6,7 +6,6 @@
   exclude:
     - model-catalog*.json
     - logs
-    - .core-stacks-e2e-nonexistent
 openclaw:
   volume: openclaw_home
   pause: [openclaw-gateway-1]
