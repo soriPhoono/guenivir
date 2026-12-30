@@ -14,6 +14,8 @@ services:
       - -c
       - yq -p yaml -o json --from-file /core/plans.yq /user/backups.yaml >/config/new.json && mv /config/new.json /config/config.json
     command: []
+    environment:
+      VPS_USER: ${VPS_USER:?}
     labels:
       # Tells Doco-CD it should exit, with 0, rather than keep running.
       cd.doco.deployment.one_shot: "true"

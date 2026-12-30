@@ -3,12 +3,12 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 render() {
-  docker run --rm -i --network none --entrypoint yq \
+  docker run --rm -i --network none -e VPS_USER=sphoono --entrypoint yq \
     -v "$PWD:/core:ro" mikefarah/yq:4.55.1 \
     -p yaml -o json --from-file /core/plans.yq -
 }
 
-render <<<'{}' | jq -e '.plans == []' >/dev/null
+render <<<'{}' | jq -e '.plans == [] and .instance == "sphoono" and .auth.users[0].name == "sphoono"' >/dev/null
 render <<<'example: {volume: app_data}' | jq -e \
   '.plans[0] | .paths == ["/var/lib/docker/volumes/app_data/_data"] and .hooks == [] and .excludes == []' >/dev/null
 render <<<'example: {volume: app_data, pause: [app-1], exclude: [logs]}' | jq -e \

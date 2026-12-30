@@ -32,4 +32,5 @@ to_entries | map(
       }
     ]) // []
   }
-) as $plans | load("/core/config.json") | .plans = $plans
+) as $plans | load("/core/config.json") | .plans = $plans |
+.instance = strenv(VPS_USER) | .auth.users[0].name = strenv(VPS_USER)
