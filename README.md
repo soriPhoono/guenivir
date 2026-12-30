@@ -314,7 +314,7 @@ reach its port.
 
 Each user gets their own namespace, `user-<user>`, from `k8s/apps/user-stack/`:
 a VPS for the user's own containers, which runs the Docker Compose projects in
-their `stacks/<user>/` folder. `k8s/clusters/<cluster_name>/apps/users/<user>/`
+their `stacks/<user>/` folder beside those every VPS runs, in `stacks/core/`. `k8s/clusters/<cluster_name>/apps/users/<user>/`
 includes it, sets the namespace, adds the app baseline and the VPS's settings
 and secrets. Everything of the user's carries their Tailscale tag,
 `tag:guenivir-user-<user>`, so only that user can reach it. The stack also
@@ -346,7 +346,8 @@ cluster's [image cache](#image-cache) if it has one, writes the values the user'
 stacks interpolate to `/etc/vps/stacks.env` (see [Stacks](#stacks)), and
 starts the system stack, `system/compose.yaml`:
 
-- [Doco-CD](https://doco.cd) deploys the user's stacks, see [Stacks](#stacks).
+- [Doco-CD](https://doco.cd) deploys the core stacks and the user's, see
+  [Stacks](#stacks).
 - [DockTail](https://docktail.org) publishes the containers labelled for it as
   Tailscale Services, `https://<name>.<tailnet>.ts.net`, served by the VPS's
   own tailscaled and tagged with the user's tag.
@@ -388,18 +389,32 @@ a `-1` suffix.
 
 ### Stacks
 
-`stacks/<user>/` holds a user's Docker Compose projects, one per
-subdirectory, which Doco-CD on their VPS deploys. It checks the repository
-every minute, starts or updates each project whose files changed, and removes
-a project whose folder is deleted, keeping its volumes. `.doco-cd.yaml` in the
-folder sets this up; see Doco-CD's documentation for its other settings.
-Users change their folder through pull requests. Files a project mounts, such
-as configs and secrets, live beside its `compose.yaml`.
+Doco-CD on each VPS deploys the Docker Compose projects of two folders, one
+project per subdirectory:
 
-The same folder deploys to the user's VPS in every cluster, so whatever
-differs between those VPSes comes from the VPS. Its `.doco-cd.yaml` reads
-`/etc/vps/stacks.env`, which the VPS writes on every boot, for the compose
-files to interpolate:
+- `stacks/core/`, which every VPS runs. The admin writes it, so users get its
+  services without adding anything: for now [backups](#volume-backups).
+- `stacks/<user>/`, the user's own. Users change it through pull requests.
+
+It checks the repository every minute, starts or updates each project whose
+files changed, and removes a project whose folder is deleted, keeping its
+volumes. Files a project mounts, such as configs and secrets, live beside its
+`compose.yaml`. A project is named after its folder, so a user's can't have the
+name of one in `stacks/core/`.
+
+A change to `stacks/core/` reaches every VPS within a minute of merging. Try it
+on one first, by pointing `stacks-ref` in that user's `vps-config` at the
+branch. When migrating from the per-user `.doco-cd.yaml`, restart the VPS to
+apply the new system Compose configuration.
+
+The settings are in `k8s/apps/user-stack/vps/system/compose.yaml`. To change
+them for one project, such as a longer `timeout`, put a `.doco-cd.yaml` in its
+folder; see
+[Doco-CD's documentation](https://doco.cd/latest/Deploy-Settings/#nested-config-overrides).
+
+The same folders deploy to VPSes in every cluster, so whatever differs between
+those comes from the VPS, which writes `/etc/vps/stacks.env` on every boot, for
+the compose files to interpolate:
 
 - `SERVICE_SUFFIX`: the VPS's hostname without `vps-`, such as `sphoono-dev`.
   Tailscale Service names must be unique on the tailnet, so they end with it.
@@ -427,33 +442,34 @@ labels:
   docktail.service.network: <the container's network>
 ```
 
-A new user needs a folder with a `.doco-cd.yaml` that reads
-`/etc/vps/stacks.env`, a rule in `.sops.yaml`, and `stacks` in their
+A new user needs a `stacks/<user>/` folder with `backups.yaml` and
+`backups.sops.env` (see below), a rule in `.sops.yaml`, and `stacks` in their
 `vps-config`.
 
 ### Volume backups
 
-Each user chooses which Docker volumes on their VPS are backed up, in
-`stacks/<user>/backrest/config.json`.
-[Backrest](https://garethgeorge.github.io/backrest/) backs those up with
-restic, encrypted, to the cluster's B2 bucket under
-`user-<user>/volumes/<suffix>`. Leave out what can be downloaded or rebuilt: a
-restore counts towards B2's daily download cap.
+Every VPS runs [Backrest](https://garethgeorge.github.io/backrest/), from
+`stacks/core/backrest/`. It backs up the Docker volumes its user lists in
+`stacks/<user>/backups.yaml` with restic, encrypted, to the cluster's B2 bucket
+under `user-<user>/volumes/<suffix>`:
 
-To back up another volume, copy a plan in `config.json` and change:
+```yaml
+9router: # the backup's name
+  volume: 9router_data # <project>_<volume>, as `docker volume ls` shows it
+  pause: [9router-9router-1] # optional
+  exclude: [logs, model-catalog*.json] # optional, relative to the volume
+```
 
-- `id`, the plan's name;
-- `paths`, `/var/lib/docker/volumes/<project>_<volume>/_data`. `docker volume ls`
-  on the VPS lists them;
-- `excludes`, the folders in it to leave out;
-- `containers` in both hooks, those that write to the volume, by the name
+- `pause` lists the containers that write to the volume, by the name
   `docker ps` shows. They are paused while it is read, usually for seconds, so
   that a database is copied at one moment. If they can't be paused, the backup
   fails.
+- `exclude` leaves out what can be downloaded or rebuilt: a restore counts
+  towards B2's daily download cap.
 
-  Doco-CD doesn't restart unhealthy containers (`reconciliation: false` in
-  `stacks/<user>/.doco-cd.yaml`): Docker reports a container as unhealthy
-  after an unpause until its next health check passes.
+A user with nothing to back up yet has `{}` in the file. Renaming a backup
+starts a new history, and the old one's snapshots stay. The schedule, retention
+and notifications are the same for everyone, in `plans.yq` and `config.json`.
 
 Backups run at 18:00 UTC. A run missed because the VPS was off happens when it
 next starts. Prune and check run monthly.
@@ -485,7 +501,7 @@ For OpenClaw's `openclaw_home`, stop `openclaw-token-server-1` and
 leaves out the plugins, so the gateway installs them again as it starts, which
 needs a few minutes.
 
-`secrets.sops.env` holds:
+`stacks/<user>/backups.sops.env` holds:
 
 ```sh
 REPOSITORY=s3:https://s3.<region>.backblazeb2.com/<bucket>/user-<user>/volumes

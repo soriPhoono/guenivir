@@ -1,20 +1,42 @@
-# The VPS's own services, which every user's VPS runs. setup.sh sets
+# The VPS's own services, which every user's VPS runs. setup.sh sets VPS_USER,
 # STACKS_DIR, STACKS_REF and VPS_TAG from the vps-config ConfigMap.
 name: vps-system
 services:
-  # Deploys the user's folder of the repository: every compose project under
-  # it that its .doco-cd.yaml lists or discovers. It decrypts SOPS files with
-  # the VPS's own age key, so it can only read the user's secrets.
+  # Deploys every compose project in stacks/core, which every VPS runs, and in
+  # the user's folder, one per subdirectory. A project whose folder is deleted
+  # is removed, but its volumes stay. It decrypts SOPS files with the VPS's own
+  # age key, so it can only read the user's secrets.
   doco-cd:
     image: ghcr.io/kimdre/doco-cd:0.142.0
     restart: unless-stopped
     environment:
       TZ: Etc/UTC
-      DEPLOY_CONFIG_BASE_DIR: ${STACKS_DIR:?}
+      # Both folders belong to one poll: Doco-CD removes the repository's
+      # projects that a poll doesn't list, so two polls would remove each
+      # other's.
+      #
+      # Reconciliation would restart unhealthy containers. Backrest pauses
+      # containers while it reads their volumes, and Docker reports a container
+      # as unhealthy after an unpause until its next health check passes.
+      # Docker's restart policy still restarts containers that exit.
       POLL_CONFIG: |
         - url: https://github.com/soriPhoono/guenivir.git
           reference: ${STACKS_REF:?}
           interval: 60s
+          deployments:
+            - name: core
+              working_dir: stacks/core
+              env_files: [/etc/vps/stacks.env]
+              environment:
+                VPS_USER: ${VPS_USER:?}
+                STACKS_DIR: ${STACKS_DIR:?}
+              auto_discovery: {enabled: true, depth: 1, delete: true}
+              reconciliation: false
+            - name: user
+              working_dir: ${STACKS_DIR:?}
+              env_files: [.env, /etc/vps/stacks.env]
+              auto_discovery: {enabled: true, depth: 1, delete: true}
+              reconciliation: false
       SOPS_AGE_KEY_FILE: /run/secrets/sops_age_key
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock

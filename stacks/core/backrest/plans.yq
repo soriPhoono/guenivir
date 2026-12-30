@@ -1,0 +1,35 @@
+# Turns a user's backups.yaml into Backrest plans and adds them to config.json,
+# which holds what every user shares. Invalid input fails the deployment
+# without replacing the last generated configuration.
+with(select(tag == "!!null"); . = {}) |
+with(select(tag != "!!map"); error("backups.yaml must be a mapping")) |
+to_entries | map(
+  .key as $id | .value as $backup |
+  with(select(($backup | tag) != "!!map"); error("backups.yaml, " + $id + ": expected a mapping")) |
+  (($backup | keys) - ["volume", "pause", "exclude"]) as $unknown |
+  with(select(($unknown | length) > 0); error("backups.yaml, " + $id + ": unknown setting " + ($unknown | join(", ")))) |
+  with(select(($backup.volume | tag) != "!!str" or ($backup.volume | test("^[a-zA-Z0-9][a-zA-Z0-9_.-]+$") | not)); error("backups.yaml, " + $id + ": invalid volume name")) |
+  with(select(([$backup.pause, $backup.exclude] | map(select(tag != "!!null" and tag != "!!seq")) | length) > 0); error("backups.yaml, " + $id + ": pause and exclude must be lists")) |
+  with(select(([$backup.pause[], $backup.exclude[]] | map(select(tag != "!!str" or length == 0)) | length) > 0); error("backups.yaml, " + $id + ": pause and exclude must contain nonempty strings")) |
+  ("/var/lib/docker/volumes/" + $backup.volume + "/_data") as $data |
+  {
+    "id": $id,
+    "repo": "b2",
+    "paths": [$data],
+    "excludes": (($backup.exclude // []) | map($data + "/" + .)),
+    "schedule": {"cron": "0 18 * * *", "clock": "CLOCK_LAST_RUN_TIME"},
+    "retention": {"policyTimeBucketed": {"daily": 7, "weekly": 4, "monthly": 3}},
+    "skipIfUnchanged": true,
+    "hooks": (($backup.pause // []) | select(length > 0) | [
+      {
+        "conditions": ["CONDITION_SNAPSHOT_START"],
+        "onError": "ON_ERROR_FATAL",
+        "actionDocker": {"action": "ACTION_PAUSE", "containers": .}
+      },
+      {
+        "conditions": ["CONDITION_SNAPSHOT_END"],
+        "actionDocker": {"action": "ACTION_UNPAUSE", "containers": .}
+      }
+    ]) // []
+  }
+) as $plans | load("/core/config.json") | .plans = $plans

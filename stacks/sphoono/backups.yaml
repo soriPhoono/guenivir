@@ -1,0 +1,16 @@
+# The Docker volumes on sphoono's VPS to back up, see "Volume backups" in the
+# README. The containers under pause are paused while their volume is read.
+9router:
+  volume: 9router_data
+  pause: [9router-9router-1]
+  exclude:
+    - model-catalog*.json
+    - logs
+openclaw:
+  volume: openclaw_home
+  pause: [openclaw-gateway-1]
+  exclude: # can be downloaded or rebuilt
+    - tmp
+    - npm
+    - .cache
+    - logs
