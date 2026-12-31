@@ -164,19 +164,19 @@ spec:
         node-exporter:
           url: https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/v0.19.0/manifests/nodeExporter-prometheusRule.yaml
         vmhealth:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.158.0/deployment/docker/rules/alerts-health.yml
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.159.0/deployment/docker/rules/alerts-health.yml
         vmagent:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.158.0/deployment/docker/rules/alerts-vmagent.yml
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.159.0/deployment/docker/rules/alerts-vmagent.yml
         vmalert:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.158.0/deployment/docker/rules/alerts-vmalert.yml
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.159.0/deployment/docker/rules/alerts-vmalert.yml
         vmsingle:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.158.0/deployment/docker/rules/alerts-single-node.yml
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.159.0/deployment/docker/rules/alerts-single-node.yml
         vlhealth:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/v1.56.0/deployment/docker/rules/alerts-health.yml
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/v1.57.0/deployment/docker/rules/alerts-health.yml
         vlagent:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/v1.56.0/deployment/docker/rules/alerts-vlagent.yml
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/v1.57.0/deployment/docker/rules/alerts-vlagent.yml
         victorialogs:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/v1.56.0/deployment/docker/rules/alerts-vlogs.yml
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/v1.57.0/deployment/docker/rules/alerts-vlogs.yml
         etcd:
           url: https://raw.githubusercontent.com/monitoring-mixins/website/6698732e85c3ae24f4b1830ebff2deb8034943f7/assets/etcd/alerts.yaml
         vmoperator:
@@ -184,17 +184,17 @@ spec:
     defaultDashboards:
       sources:
         victoriametrics-single-node:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.158.0/dashboards/victoriametrics.json
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.159.0/dashboards/victoriametrics.json
         victoriametrics-vmagent:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.158.0/dashboards/vmagent.json
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.159.0/dashboards/vmagent.json
         victoriametrics-vmalert:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.158.0/dashboards/vmalert.json
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.159.0/dashboards/vmalert.json
         victoriametrics-operator:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.158.0/dashboards/operator.json
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.159.0/dashboards/operator.json
         victorialogs-single-node:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/v1.56.0/dashboards/victorialogs.json
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/v1.57.0/dashboards/victorialogs.json
         victorialogs-vlagent:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/v1.56.0/dashboards/vlagent.json
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/v1.57.0/dashboards/vlagent.json
         kubernetes-views-global:
           url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/c2200acdf72dc3622fa45747147f51b01bbe3918/dashboards/k8s-views-global.json
         kubernetes-views-namespaces:
