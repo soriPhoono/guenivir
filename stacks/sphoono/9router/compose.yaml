@@ -31,7 +31,7 @@ services:
       docktail.service.service-port: "443"
       docktail.service.network: inference
   9router:
-    image: decolua/9router:0.6.3
+    image: decolua/9router:0.6.5
     restart: unless-stopped
     network_mode: service:network
     # The image starts as root only to fix ownership; the volume already
@@ -83,7 +83,7 @@ services:
   # free models. See seed.mjs. On a
   # 9router that is already set up it exits straight away.
   seed:
-    image: decolua/9router:0.6.3
+    image: decolua/9router:0.6.5
     user: "1000:1000"
     entrypoint: ["node", "/seed/seed.mjs"]
     command: []
