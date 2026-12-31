@@ -8,7 +8,7 @@ terraform {
     }
     talos = {
       source  = "siderolabs/talos"
-      version = "~> 0.12.0"
+      version = "= 0.13.0-beta.1"
     }
     kubernetes = {
       source  = "hashicorp/kubernetes"
