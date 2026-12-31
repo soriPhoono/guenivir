@@ -108,7 +108,7 @@ services:
   # request. Offline mode keeps it from making outbound connections. The code
   # image adds code-aware compression; the slim images can't run the proxy.
   headroom:
-    image: ghcr.io/headroomlabs-ai/headroom:0.46.0-code-nonroot@sha256:d424ead86d2fbf82a2d3909c76102bbadd1279757bbb05292ca1015f256aa41c
+    image: ghcr.io/headroomlabs-ai/headroom:0.47.0-code-nonroot@sha256:679c4364be82993dd2765625d5e523421219fe6a137e766d3ed31a674e0356ef
     restart: unless-stopped
     network_mode: service:network
     command: ["--host", "127.0.0.1", "--port", "8787"]
