@@ -95,6 +95,9 @@ resource "talos_machine" "control_plane" {
   image                 = local.installer_image
   kubeconfig_wo         = ephemeral.talos_cluster_kubeconfig.drain.kubeconfig_raw
 
+  # Dev has one control plane and one worker with node-local storage; neither
+  # can be fully drained. Accept maintenance downtime there, not in production.
+  drain_on_upgrade                = var.environment != "dev"
   ignore_kubernetes_upgrade_drift = true
 }
 
@@ -117,6 +120,9 @@ resource "talos_machine" "worker" {
   image                 = local.installer_image
   kubeconfig_wo         = ephemeral.talos_cluster_kubeconfig.drain.kubeconfig_raw
 
+  # Dev has one control plane and one worker with node-local storage; neither
+  # can be fully drained. Accept maintenance downtime there, not in production.
+  drain_on_upgrade                = var.environment != "dev"
   ignore_kubernetes_upgrade_drift = true
 }
 
